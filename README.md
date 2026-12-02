@@ -13,7 +13,7 @@
 |11/12| 第5回 | 回帰分析 (演習) | 実践的な回帰モデルの構築と評価 |
 |11/19| 第6回 | 分類の基礎 (講義)[資料１](https://www.docswell.com/s/k_fujita/5NRRNL-2023-03-27-135940)、[資料２](https://www.docswell.com/s/k_fujita/KJWM6M-2026-11-16-164043) | カテゴリ予測の概念、線形識別モデルの仕組み |
 |11/26| 第7回 | 分類の基礎 (演習) | 分類モデルの構築と精度の評価 |
-|12/3 | 第8回 | ニューラルネットワーク (講義) [資料1](https://www.docswell.com/s/k_fujita/ZPXJ25-2022-05-10-131723)、[資料2](https://www.docswell.com/s/k_fujita/5RM93Z-2022-06-01-174031)| 基本構造、重み、活性化関数の理解 |
+|12/3 | 第8回 | ニューラルネットワーク (講義) [資料1](https://speakerdeck.com/kfujita/04-neuralnetwork-perceptron)、[資料2](https://speakerdeck.com/kfujita/05-mlp-bp)| 基本構造、重み、活性化関数の理解 |
 |12/10| 第9回 | ニューラルネットワーク (演習) | 小規模なNNの構築と学習曲線の観察 |
 |12/17| 第10回 | [CNNによる画像分類 (講義)](https://www.docswell.com/s/k_fujita/K2EW45-2022-06-01-174358)  | 画像データの特性、畳み込みの仕組み |
 |12/14| 第11回 | CNNによる画像分類 (演習) | CNNモデルの構築と誤分類の考察 |
