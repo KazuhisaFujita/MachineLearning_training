@@ -36,6 +36,10 @@ FIGURES = {
     30: [('ext_reg_compare.png', 170)],
     31: [('ext_cls_compare.png', 170)],
     32: [('ext_cls_regions.png', 150)],
+    # 6. 発展（損失関数の比較）
+    36: [('loss_function_shapes.png', 200)],
+    41: [('ext_loss_reg_compare.png', 170)],
+    42: [('ext_loss_cls_compare.png', 170)],
 }
 
 # ノートブックは 'datasets/ice.csv' を相対パスで読むため、notebookディレクトリに移動する
@@ -454,17 +458,159 @@ sigmoid_minus_second = [
           longer_budget['Tanh']['valid_rmse_every_100_epochs'][str(e)])
     for e in [600, 1000, 1500, 2000]
 ]
+# 「延長すると同じ水準」の記述を、今回の計算値から動的に作る（環境違いで数値が揺れても Reading が実データと一致する）
+_relu_tanh_tail = [v for nm in ['ReLU', 'Tanh'] for k, v in
+                   longer_budget[nm]['valid_rmse_every_100_epochs'].items() if int(k) >= 1000]
+_sigmoid_tail = [v for k, v in longer_budget['Sigmoid']['valid_rmse_every_100_epochs'].items()
+                 if int(k) >= 1000]
+_rt_lo, _rt_hi = round(min(_relu_tanh_tail)), round(max(_relu_tanh_tail))
+_sig_lo = round(min(_sigmoid_tail))
 metrics['activation_extension']['longer_budget_probe'] = {
     'protocol': 'シード42・回帰・学習率0.01は本文と同じ。エポック数だけを2000に延ばし、100エポックごとに検証RMSEを測る追加実行（Notebook本文にはない）',
     'per_activation': longer_budget,
     'sigmoid_minus_max_of_relu_tanh_at_epochs': {str(e): round(g, 1) for e, g in
                                            zip([600, 1000, 1500, 2000], sigmoid_minus_second)},
-    'reading': '600エポックではSigmoidの検証RMSEが2番目より3.8円大きかったが、延長するとSigmoidは約83円まで'
-               '下がり、ReLU・tanh（83〜87円で揺らぐ）と同じ水準になる。したがって600エポックでの誤差の大きさの順は'
+    'reading': f'600エポックではSigmoidの検証RMSEが2番目より3.8円大きかったが、延長するとSigmoidは約{_sig_lo}円まで'
+               f'下がり、ReLU・tanh（{_rt_lo}〜{_rt_hi}円で揺らぐ）と同じ水準になる。したがって600エポックでの誤差の大きさの順は'
                '主に「学び終わる速さ」の差で、エポック数をそろえた比較の結果。600エポック以降の3者の順は安定しない'
                '（この追加計測でもSigmoidが最小になる区間があるが、揺らぎの範囲内）。誤差の順を活性化関数の'
                '性質そのものとして扱わない。',
 }
+
+# ------------------------------------------------------------ 6. 発展: 損失関数
+# 損失関数だけを差し替えた比較（スライド49〜52）。手順は本文と同じで、損失だけ違う。
+# 重み選びは各モデル自身の検証損失。2乗誤差の回帰・交差エントロピーの分類は本文と完全一致する（identity_check）。
+ext2_reg = ns['ext2_reg']
+ext2_cls = ns['ext2_cls']
+ext2_sweep = ns['ext2_sweep']
+
+
+def ext2_cls_misclassified(result):
+    wrong = result['test_prediction'] != ns['iris_y_test'].to_numpy()
+    return [
+        {'petal_length': float(row[ns['iris_x_col']]), 'petal_width': float(row[ns['iris_y_col']]),
+         'actual': str(names[actual]), 'predicted': str(names[pred])}
+        for (_, row), actual, pred in zip(ns['iris_X_test'].loc[wrong].iterrows(),
+                                          ns['iris_y_test'].to_numpy()[wrong],
+                                          result['test_prediction'][wrong])
+    ]
+
+
+def ext2_cls_cross_eval(result):
+    """選択済みの重みを、交差エントロピーと softmax+2乗誤差の両方の共通物差しで測る。"""
+    import torch as _t
+    result['model'].eval()
+    with _t.no_grad():
+        scores = result['model'](ns['cls_X_valid'])
+        ce = _t.nn.CrossEntropyLoss()(scores, ns['cls_y_valid']).item()
+        mse = _t.nn.MSELoss()(_t.softmax(scores, dim=1),
+                              _t.nn.functional.one_hot(ns['cls_y_valid'], 3).float()).item()
+    return {'valid_cross_entropy': round(ce, 3), 'valid_softmax_mse': round(mse, 4)}
+
+
+_reg_sweep = ext2_sweep.dropna(subset=['回帰損失'])
+_cls_sweep = ext2_sweep.dropna(subset=['分類損失'])
+_reg_idx = _reg_sweep.set_index(['シード', '回帰損失'])
+_seeds = [int(s) for s in ext2_sweep['シード'].unique()]
+
+mae_beats_mse_on_mae = sum(_reg_idx.loc[(s, 'MAE'), '回帰 テストMAE']
+                           < _reg_idx.loc[(s, 'MSE'), '回帰 テストMAE'] for s in _seeds)
+mse_beats_mae_on_rmse = sum(_reg_idx.loc[(s, 'MSE'), '回帰 テストRMSE']
+                            < _reg_idx.loc[(s, 'MAE'), '回帰 テストRMSE'] for s in _seeds)
+
+metrics['loss_extension'] = {
+    'note': '学習ループの損失関数だけを差し替えた比較。回帰は nn.MSELoss↔nn.L1Loss、分類は '
+            'nn.CrossEntropyLoss↔softmax出力とone-hot目標ベクトルの2乗誤差（lesson04の識別のための最小二乗＝線形モデル＋one-hotの考え方を、'
+            'softmax付きの確率出力に置き換えた変種。同一のものではない）。'
+            '層構成・学習率・エポック数・乱数シードは本文と同じ。重み選びは各モデル自身の検証損失（選択エポックは損失ごとに異なり、実効的な学習量も変わる）。'
+            '損失の値は損失どうしで比較できないため、評価は共通の物差し（回帰MAE/RMSE、分類正解率）で行う。'
+            '優劣の主張はテスト値と5シードの勝敗回数（regression_win_counts）に基づき、単一エポックの検証値では行わない。'
+            '回帰RMSEの3/5対2/5はどちらの優位も確立していない（5シードは同一分割での初期値違いで、一般化の主張はしない）。'
+            '分類の28/30はテストセットの天井に近く、差を検出できる物差しになっていない点に注意。'
+            '交差評価（cross_eval_on_common_scale）は選択規則が各損失側なので対称でない。'
+            'valid_ce_min_on_own_curve は選び方を検証交差エントロピー最小に統一した対称版で、同じ方向（CE学習のほうが小さい）だが、'
+            'CE基準の選択はCE学習に有利なので補助的な数値として読む。'
+            '注: MAE回帰は自身の損失が絶対誤差なので検証RMSE（自身の損失ではない）はエポック間で大きく揺れ、'
+            'valid_rmse_at_selected は1時点の値にすぎず比較に使わない（図の凡例にも選択は自身の損失でやっている旨を書く）。'
+            'スライド49〜52の数値はここから取る。',
+    'seeds': _seeds,
+    'seed42': {
+        'regression': {
+            name: {
+                'best_epoch': int(ext2_reg[name]['best_epoch']),
+                'valid_mae_at_selected': round(float(
+                    ext2_reg[name]['history'].loc[int(ext2_reg[name]['best_epoch']), 'valid_mae']), 1),
+                'valid_rmse_at_selected': round(float(
+                    ext2_reg[name]['history'].loc[int(ext2_reg[name]['best_epoch']), 'valid_rmse']), 1),
+                'test_mae': round(float(ext2_reg[name]['test_mae']), 1),
+                'test_rmse': round(float(ext2_reg[name]['test_rmse']), 1),
+            } for name in ['MSE', 'MAE']
+        },
+        'classification': {
+            name: {
+                'best_epoch': int(ext2_cls[name]['best_epoch']),
+                'own_valid_loss': round(float(ext2_cls[name]['best_valid_loss']), 3),
+                'valid_accuracy_at_selected': round(float(
+                    ext2_cls[name]['history'].loc[int(ext2_cls[name]['best_epoch']), 'valid_accuracy']), 3),
+                'valid_accuracy_final': round(float(ext2_cls[name]['history']['valid_accuracy'].iloc[-1]), 3),
+                'test_correct': int(ext2_cls[name]['test_correct']),
+                'test_total': int(len(ns['iris_y_test'])),
+                'misclassified': ext2_cls_misclassified(ext2_cls[name]),
+                'cross_eval_on_common_scale': ext2_cls_cross_eval(ext2_cls[name]),
+                # 選択規則を「検証交差エントロピー最小」に統一した対称版（選び方の非対称性を確認するための補助数値）
+                'valid_ce_min_on_own_curve': round(float(ext2_cls[name]['history']['valid_ce'].min()), 3),
+                'epoch_at_valid_ce_min': int(ext2_cls[name]['history']['valid_ce'].idxmin()),
+            } for name in ['CE', 'MSE']
+        },
+    },
+    # 2乗誤差の回帰・交差エントロピーの分類は、シード42で初期値と手順が本文と同一。本文の結果を再現できるはず。
+    'identity_check': {
+        'mse_reg_best_epoch_matches_main': int(ext2_reg['MSE']['best_epoch']) == int(ns['reg_best_epoch']),
+        'mse_reg_test_rmse_matches_main': bool(np.isclose(
+            ext2_reg['MSE']['test_rmse'],
+            float(np.sqrt(mean_squared_error(ice_test[ice_target], ns['ice_nn_prediction']))))),
+        'ce_cls_best_epoch_matches_main': int(ext2_cls['CE']['best_epoch']) == int(ns['cls_best_epoch']),
+        'ce_cls_test_correct_matches_main': int(ext2_cls['CE']['test_correct']) == int(ns['iris_test_correct'].sum()),
+    },
+    'seed_sweep': {
+        'regression': {
+            name: {
+                'test_mae_by_seed': {str(int(row['シード'])): round(float(row['回帰 テストMAE']), 1)
+                                     for _, row in _reg_sweep[_reg_sweep['回帰損失'] == name].iterrows()},
+                'test_rmse_by_seed': {str(int(row['シード'])): round(float(row['回帰 テストRMSE']), 1)
+                                      for _, row in _reg_sweep[_reg_sweep['回帰損失'] == name].iterrows()},
+                'test_mae_min': round(float(_reg_sweep[_reg_sweep['回帰損失'] == name]['回帰 テストMAE'].min()), 1),
+                'test_mae_max': round(float(_reg_sweep[_reg_sweep['回帰損失'] == name]['回帰 テストMAE'].max()), 1),
+                'test_rmse_min': round(float(_reg_sweep[_reg_sweep['回帰損失'] == name]['回帰 テストRMSE'].min()), 1),
+                'test_rmse_max': round(float(_reg_sweep[_reg_sweep['回帰損失'] == name]['回帰 テストRMSE'].max()), 1),
+                'best_epochs': [int(v) for v in
+                                _reg_sweep[_reg_sweep['回帰損失'] == name]['回帰 選択ep'].tolist()],
+            } for name in ['MSE', 'MAE']
+        },
+        # MAEで学習したモデルは MAE の物差しでは何シードで勝つか、MSEで学習したモデルは RMSE の物差しではどうか
+        'regression_win_counts': {
+            'mae_lower_test_mae_seeds': int(mae_beats_mse_on_mae),
+            'mse_lower_test_rmse_seeds': int(mse_beats_mae_on_rmse),
+            'seeds_total': len(_seeds),
+        },
+        'classification': {
+            name: {
+                'test_correct_by_seed': {str(int(row['シード'])): int(row['分類 テスト正解'])
+                                         for _, row in _cls_sweep[_cls_sweep['分類損失'] == name].iterrows()},
+                'test_correct_min': int(_cls_sweep[_cls_sweep['分類損失'] == name]['分類 テスト正解'].min()),
+                'test_correct_max': int(_cls_sweep[_cls_sweep['分類損失'] == name]['分類 テスト正解'].max()),
+                'best_epochs': [int(v) for v in
+                                _cls_sweep[_cls_sweep['分類損失'] == name]['分類 選択ep'].tolist()],
+                'own_valid_loss_min': round(float(_cls_sweep[_cls_sweep['分類損失'] == name]['分類 検証損失'].min()), 3),
+                'own_valid_loss_max': round(float(_cls_sweep[_cls_sweep['分類損失'] == name]['分類 検証損失'].max()), 3),
+            } for name in ['CE', 'MSE']
+        },
+    },
+}
+
+_ext2_identity = metrics['loss_extension']['identity_check']
+assert all(_ext2_identity.values()), '損失発展の2乗誤差回帰・交差エントロピー分類が本文の結果を再現できていない'
+
 
 (ASSETS / 'metrics.json').write_text(json.dumps(metrics, ensure_ascii=False, indent=2), encoding='utf-8')
 print('saved metrics.json')
@@ -498,6 +644,71 @@ plt.tight_layout()
 savefig_checked(fig, ASSETS / 'relu.png', 200)
 plt.close(fig)
 print('saved relu.png')
+
+# 1b) 活性化関数一覧（資料2の形・微分・飽和）。発展スライドの説明図。
+from scipy.special import erf as _erf
+
+
+def _phi(x):
+    return 0.5 * (1.0 + _erf(x / np.sqrt(2.0)))          # 標準正規の累積分布
+
+
+def _dphi(x):
+    return np.exp(-0.5 * x * x) / np.sqrt(2.0 * np.pi)   # 標準正規の確度密度
+
+
+a_act = np.linspace(-4, 4, 801)
+_step = np.where(a_act >= 0, 1.0, 0.0)
+_sig = 1.0 / (1.0 + np.exp(-a_act))
+_tanh = np.tanh(a_act)
+_relu = np.maximum(a_act, 0.0)
+_leaky = np.where(a_act >= 0, a_act, 0.1 * a_act)
+_gelu = a_act * _phi(a_act)
+
+fig, axes = plt.subplots(1, 3, figsize=(13.2, 4.0))
+C_STEP, C_SIG, C_TANH, C_RELU, C_LEAKY, C_GELU = '#8a8f8c', '#4f7d74', '#3b6fb5', '#9a4d16', '#c98a3a', '#7a5aa0'
+
+# 左: 飽和する型
+axes[0].plot(a_act, _step, color=C_STEP, linestyle=':', linewidth=1.8, label='ステップ関数')
+axes[0].plot(a_act, _sig, color=C_SIG, linewidth=2.4, label='Sigmoid')
+axes[0].plot(a_act, _tanh, color=C_TANH, linewidth=2.4, label='tanh')
+axes[0].axhline(0, color='#c6d4cb', linewidth=0.8)
+axes[0].set_title('飽和する型（出力が端で平ら）', fontsize=13, color=C_GREEN)
+axes[0].set_xlabel('入力 a'); axes[0].set_ylabel('出力 h(a)')
+axes[0].set_ylim(-1.4, 1.7); axes[0].legend(fontsize=9)
+axes[0].annotate('端が平ら＝飽和\n入力が大きくても出力が動かない', xy=(3.0, 0.98), xytext=(-3.7, -0.62),
+                 fontsize=8.5, color=C_SIG, arrowprops=dict(arrowstyle='->', color=C_SIG, lw=1.0))
+
+# 中央: ReLU系
+axes[1].plot(a_act, _relu, color=C_RELU, linewidth=2.8, label='ReLU')
+axes[1].plot(a_act, _leaky, color=C_LEAKY, linewidth=2.2, label='Leaky ReLU（0.1倍）')
+axes[1].plot(a_act, _gelu, color=C_GELU, linewidth=2.2, label='GELU')
+axes[1].axhline(0, color='#c6d4cb', linewidth=0.8); axes[1].axvline(0, color='#c6d4cb', linewidth=0.8)
+axes[1].set_title('ReLU系（負を通す形もある）', fontsize=13, color=C_GREEN)
+axes[1].set_xlabel('入力 a'); axes[1].set_ylabel('出力 h(a)')
+axes[1].set_ylim(-0.9, 4.2); axes[1].legend(fontsize=9)
+axes[1].annotate('ReLUは負で0\n（この方向は学習に効かない）', xy=(-2.2, 0.0), xytext=(-1.2, 1.3),
+                 fontsize=8.5, color=C_RELU, arrowprops=dict(arrowstyle='->', color=C_RELU, lw=1.0))
+
+# 右: 微分（ステップ関数は微分0なので破線で参考）
+axes[2].plot(a_act, np.zeros_like(a_act), color=C_STEP, linestyle=':', linewidth=1.6, label='ステップ関数（微分0）')
+axes[2].plot(a_act, _sig * (1 - _sig), color=C_SIG, linewidth=2.2, label="Sigmoid'")
+axes[2].plot(a_act, 1 - _tanh ** 2, color=C_TANH, linewidth=2.2, label="tanh'")
+axes[2].plot(a_act, np.where(a_act > 0, 1.0, 0.0), color=C_RELU, linewidth=2.4, label="ReLU'")
+axes[2].plot(a_act, np.where(a_act > 0, 1.0, 0.1), color=C_LEAKY, linewidth=2.0, label="Leaky ReLU'")
+axes[2].plot(a_act, _phi(a_act) + a_act * _dphi(a_act), color=C_GELU, linewidth=2.0, label="GELU'")
+axes[2].axhline(0, color='#c6d4cb', linewidth=0.8)
+axes[2].set_title("微分 h'(a)（誤差逆伝播で使う傾き）", fontsize=13, color=C_GREEN)
+axes[2].set_xlabel('入力 a'); axes[2].set_ylabel("h'(a)")
+axes[2].set_ylim(-0.3, 1.35); axes[2].legend(fontsize=8.5, loc='lower right')
+axes[2].annotate("端で h' が0に近づき更新が小さくなる", xy=(-3.9, 0.02), xytext=(-3.7, 0.62),
+                 fontsize=8.5, color=C_TANH, arrowprops=dict(arrowstyle='->', color=C_TANH, lw=1.0))
+
+fig.suptitle('活性化関数一覧：形と微分（資料2）', fontsize=15, color=C_GREEN)
+plt.tight_layout(rect=(0, 0, 1, 0.94))
+savefig_checked(fig, ASSETS / 'activation_overview.png', 175)
+plt.close(fig)
+print('saved activation_overview.png')
 
 # 2) 2つのネットワークの構造図（回帰と分類で最後の出力と損失だけが違う）
 fig, axes = plt.subplots(1, 2, figsize=(12.8, 4.6))

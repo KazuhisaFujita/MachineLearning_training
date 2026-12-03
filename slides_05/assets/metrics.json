@@ -1,11 +1,11 @@
 {
   "environment": {
-    "python": "3.13.5",
-    "torch": "2.10.0+cu130",
-    "numpy": "2.2.6",
-    "pandas": "2.3.3",
-    "matplotlib": "3.10.7",
-    "sklearn": "1.7.2",
+    "python": "3.13.3",
+    "torch": "2.6.0",
+    "numpy": "2.5.3",
+    "pandas": "2.2.3",
+    "matplotlib": "3.10.1",
+    "sklearn": "1.6.1",
     "notebook": "notebook/lesson05_neural_network_basic_template.ipynb",
     "note": "乱数シード42で再実行した結果。ノートブックの保存済み出力（PyTorch 2.14.1, macOS）と下表の数値はすべて一致した。環境違いで数値は変わることがある。"
   },
@@ -382,9 +382,9 @@
       "petal_width": 1.7,
       "predicted": "virginica",
       "probabilities": {
-        "setosa": 1.6488609617226757e-05,
-        "versicolor": 0.2914333939552307,
-        "virginica": 0.7085501551628113
+        "setosa": 1.648862598813139e-05,
+        "versicolor": 0.29143327474594116,
+        "virginica": 0.708550214767456
       },
       "same_position_in_test": [
         {
@@ -511,7 +511,7 @@
         "reg_best_epochs": [
           481,
           589,
-          517,
+          513,
           508,
           589
         ],
@@ -634,21 +634,21 @@
             "500": 85.9,
             "600": 86.4,
             "700": 86.6,
-            "800": 86.5,
-            "900": 86.2,
-            "1000": 86.1,
-            "1100": 87.0,
-            "1200": 90.7,
-            "1300": 87.9,
-            "1400": 85.5,
-            "1500": 87.6,
-            "1600": 92.1,
-            "1700": 85.5,
-            "1800": 89.1,
-            "1900": 89.3,
-            "2000": 87.2
+            "800": 86.4,
+            "900": 86.5,
+            "1000": 86.5,
+            "1100": 86.1,
+            "1200": 83.8,
+            "1300": 87.1,
+            "1400": 82.1,
+            "1500": 88.8,
+            "1600": 88.2,
+            "1700": 85.6,
+            "1800": 86.3,
+            "1900": 88.7,
+            "2000": 85.9
           },
-          "best_over_evaluated_epochs": 85.5,
+          "best_over_evaluated_epochs": 82.1,
           "best_over_evaluated_epoch": 1400
         },
         "Sigmoid": {
@@ -708,11 +708,208 @@
       },
       "sigmoid_minus_max_of_relu_tanh_at_epochs": {
         "600": 3.8,
-        "1000": -2.6,
-        "1500": -4.4,
-        "2000": -3.9
+        "1000": -3.0,
+        "1500": -5.6,
+        "2000": -2.6
       },
-      "reading": "600エポックではSigmoidの検証RMSEが2番目より3.8円大きかったが、延長するとSigmoidは約83円まで下がり、ReLU・tanh（83〜87円で揺らぐ）と同じ水準になる。したがって600エポックでの誤差の大きさの順は主に「学び終わる速さ」の差で、エポック数をそろえた比較の結果。600エポック以降の3者の順は安定しない（この追加計測でもSigmoidが最小になる区間があるが、揺らぎの範囲内）。誤差の順を活性化関数の性質そのものとして扱わない。"
+      "reading": "600エポックではSigmoidの検証RMSEが2番目より3.8円大きかったが、延長するとSigmoidは約83円まで下がり、ReLU・tanh（82〜89円で揺らぐ）と同じ水準になる。したがって600エポックでの誤差の大きさの順は主に「学び終わる速さ」の差で、エポック数をそろえた比較の結果。600エポック以降の3者の順は安定しない（この追加計測でもSigmoidが最小になる区間があるが、揺らぎの範囲内）。誤差の順を活性化関数の性質そのものとして扱わない。"
+    }
+  },
+  "loss_extension": {
+    "note": "学習ループの損失関数だけを差し替えた比較。回帰は nn.MSELoss↔nn.L1Loss、分類は nn.CrossEntropyLoss↔softmax出力とone-hot目標ベクトルの2乗誤差（lesson04の識別のための最小二乗＝線形モデル＋one-hotの考え方を、softmax付きの確率出力に置き換えた変種。同一のものではない）。層構成・学習率・エポック数・乱数シードは本文と同じ。重み選びは各モデル自身の検証損失（選択エポックは損失ごとに異なり、実効的な学習量も変わる）。損失の値は損失どうしで比較できないため、評価は共通の物差し（回帰MAE/RMSE、分類正解率）で行う。優劣の主張はテスト値と5シードの勝敗回数（regression_win_counts）に基づき、単一エポックの検証値では行わない。回帰RMSEの3/5対2/5はどちらの優位も確立していない（5シードは同一分割での初期値違いで、一般化の主張はしない）。分類の28/30はテストセットの天井に近く、差を検出できる物差しになっていない点に注意。交差評価（cross_eval_on_common_scale）は選択規則が各損失側なので対称でない。valid_ce_min_on_own_curve は選び方を検証交差エントロピー最小に統一した対称版で、同じ方向（CE学習のほうが小さい）だが、CE基準の選択はCE学習に有利なので補助的な数値として読む。注: MAE回帰は自身の損失が絶対誤差なので検証RMSE（自身の損失ではない）はエポック間で大きく揺れ、valid_rmse_at_selected は1時点の値にすぎず比較に使わない（図の凡例にも選択は自身の損失でやっている旨を書く）。スライド49〜52の数値はここから取る。",
+    "seeds": [
+      42,
+      0,
+      1,
+      2,
+      3
+    ],
+    "seed42": {
+      "regression": {
+        "MSE": {
+          "best_epoch": 481,
+          "valid_mae_at_selected": 67.9,
+          "valid_rmse_at_selected": 84.8,
+          "test_mae": 73.2,
+          "test_rmse": 85.6
+        },
+        "MAE": {
+          "best_epoch": 384,
+          "valid_mae_at_selected": 55.4,
+          "valid_rmse_at_selected": 69.2,
+          "test_mae": 66.8,
+          "test_rmse": 83.2
+        }
+      },
+      "classification": {
+        "CE": {
+          "best_epoch": 22,
+          "own_valid_loss": 0.155,
+          "valid_accuracy_at_selected": 0.933,
+          "valid_accuracy_final": 0.933,
+          "test_correct": 28,
+          "test_total": 30,
+          "misclassified": [
+            {
+              "petal_length": 5.6,
+              "petal_width": 1.4,
+              "actual": "virginica",
+              "predicted": "versicolor"
+            },
+            {
+              "petal_length": 5.0,
+              "petal_width": 1.7,
+              "actual": "versicolor",
+              "predicted": "virginica"
+            }
+          ],
+          "cross_eval_on_common_scale": {
+            "valid_cross_entropy": 0.155,
+            "valid_softmax_mse": 0.0306
+          },
+          "valid_ce_min_on_own_curve": 0.155,
+          "epoch_at_valid_ce_min": 22
+        },
+        "MSE": {
+          "best_epoch": 19,
+          "own_valid_loss": 0.035,
+          "valid_accuracy_at_selected": 0.933,
+          "valid_accuracy_final": 0.9,
+          "test_correct": 28,
+          "test_total": 30,
+          "misclassified": [
+            {
+              "petal_length": 5.6,
+              "petal_width": 1.4,
+              "actual": "virginica",
+              "predicted": "versicolor"
+            },
+            {
+              "petal_length": 5.0,
+              "petal_width": 1.7,
+              "actual": "versicolor",
+              "predicted": "virginica"
+            }
+          ],
+          "cross_eval_on_common_scale": {
+            "valid_cross_entropy": 0.195,
+            "valid_softmax_mse": 0.0346
+          },
+          "valid_ce_min_on_own_curve": 0.178,
+          "epoch_at_valid_ce_min": 27
+        }
+      }
+    },
+    "identity_check": {
+      "mse_reg_best_epoch_matches_main": true,
+      "mse_reg_test_rmse_matches_main": true,
+      "ce_cls_best_epoch_matches_main": true,
+      "ce_cls_test_correct_matches_main": true
+    },
+    "seed_sweep": {
+      "regression": {
+        "MSE": {
+          "test_mae_by_seed": {
+            "42": 73.2,
+            "0": 72.6,
+            "1": 74.3,
+            "2": 72.5,
+            "3": 73.6
+          },
+          "test_rmse_by_seed": {
+            "42": 85.6,
+            "0": 83.5,
+            "1": 84.8,
+            "2": 82.9,
+            "3": 83.6
+          },
+          "test_mae_min": 72.5,
+          "test_mae_max": 74.3,
+          "test_rmse_min": 82.9,
+          "test_rmse_max": 85.6,
+          "best_epochs": [
+            481,
+            589,
+            513,
+            508,
+            589
+          ]
+        },
+        "MAE": {
+          "test_mae_by_seed": {
+            "42": 66.8,
+            "0": 70.3,
+            "1": 72.1,
+            "2": 65.1,
+            "3": 65.9
+          },
+          "test_rmse_by_seed": {
+            "42": 83.2,
+            "0": 84.7,
+            "1": 90.1,
+            "2": 76.7,
+            "3": 87.5
+          },
+          "test_mae_min": 65.1,
+          "test_mae_max": 72.1,
+          "test_rmse_min": 76.7,
+          "test_rmse_max": 90.1,
+          "best_epochs": [
+            384,
+            247,
+            117,
+            598,
+            577
+          ]
+        }
+      },
+      "regression_win_counts": {
+        "mae_lower_test_mae_seeds": 5,
+        "mse_lower_test_rmse_seeds": 3,
+        "seeds_total": 5
+      },
+      "classification": {
+        "CE": {
+          "test_correct_by_seed": {
+            "42": 28,
+            "0": 28,
+            "1": 28,
+            "2": 28,
+            "3": 28
+          },
+          "test_correct_min": 28,
+          "test_correct_max": 28,
+          "best_epochs": [
+            22,
+            29,
+            26,
+            31,
+            41
+          ],
+          "own_valid_loss_min": 0.134,
+          "own_valid_loss_max": 0.155
+        },
+        "MSE": {
+          "test_correct_by_seed": {
+            "42": 28,
+            "0": 28,
+            "1": 28,
+            "2": 28,
+            "3": 28
+          },
+          "test_correct_min": 28,
+          "test_correct_max": 28,
+          "best_epochs": [
+            19,
+            21,
+            23,
+            29,
+            38
+          ],
+          "own_valid_loss_min": 0.029,
+          "own_valid_loss_max": 0.035
+        }
+      }
     }
   }
 }
