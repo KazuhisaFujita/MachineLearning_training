@@ -7,8 +7,8 @@
 
     .venv/bin/python slides_05/assets/generate_slides_assets.py
 
-ノートブックと追加で描く説明図（relu.png / network_architecture.png /
-reg_vs_linear.png / cls_prob_new_flower.png）も同じ実行から作る。
+ノートブックと追加で描く説明図（relu.png / activation_overview.png / activation_family.png /
+network_architecture.png / reg_vs_linear.png / cls_prob_new_flower.png）も同じ実行から作る。
 """
 import importlib.util
 import json
@@ -709,6 +709,52 @@ plt.tight_layout(rect=(0, 0, 1, 0.94))
 savefig_checked(fig, ASSETS / 'activation_overview.png', 175)
 plt.close(fig)
 print('saved activation_overview.png')
+
+# 1c) 活性化関数いろいろ（本文スライド用の説明図）。資料2の一覧に資料1のステップ関数を足す。
+#     上段=端が平らになる飽和の型、下段=正の入力をほぼそのまま通す型。同じ入力範囲で並べて形を比べる。
+a_fam = np.linspace(-4, 4, 801)
+FAMILY = [
+    ('ステップ関数  f(a) = 1（a ≧ 0）', np.where(a_fam >= 0, 1.0, 0.0), C_STEP, ''),
+    ('シグモイド  σ(a) = 1/(1+e$^{-a}$)', 1.0 / (1.0 + np.exp(-a_fam)), C_SIG, 'lesson04のロジスティック回帰'),
+    ('tanh', np.tanh(a_fam), C_TANH, ''),
+    ('ReLU  h(a) = max(0, a)', np.maximum(a_fam, 0.0), C_RELU, '今日はこれ（資料2も推奨）'),
+    ('Leaky ReLU  負を0.1倍で通す', np.where(a_fam >= 0, a_fam, 0.1 * a_fam), C_LEAKY, ''),
+    ('GELU  a × Φ(a)', a_fam * _phi(a_fam), C_GELU, ''),
+]
+
+fig, axes = plt.subplots(2, 3, figsize=(12.0, 5.4))
+for i, (name, curve, color, note) in enumerate(FAMILY):
+    ax = axes[i // 3, i % 3]
+    ax.plot(a_fam, curve, color=color, linewidth=2.8)
+    ax.axhline(0, color='#b8ccc3', linewidth=0.9)
+    ax.axvline(0, color='#b8ccc3', linewidth=0.9)
+    ax.set_xlim(-4.2, 4.2)
+    if i < 3:                                    # 飽和する型: ±1のガイド線
+        ax.set_ylim(-1.45, 1.85)
+        for level in (1.0, -1.0):
+            ax.axhline(level, color='#c6d4cb', linewidth=0.8, linestyle=':')
+    else:                                        # ReLU系
+        ax.set_ylim(-1.15, 4.35)
+    ax.set_title(name, fontsize=13.5, color=color)
+    ax.set_yticks([-1, 0, 1] if i < 3 else [0, 2, 4])
+    ax.tick_params(labelsize=10)
+    if i // 3 == 0:
+        ax.set_xticklabels([])
+    else:
+        ax.set_xlabel('入力 a', fontsize=11)
+    if i % 3 == 0:
+        ax.set_ylabel('出力 h(a)', fontsize=11)
+    if note:
+        ax.text(0.03, 0.94, note, transform=ax.transAxes, fontsize=10.5, color=color, va='top')
+
+fig.text(0.5, 0.965, '飽和する型：入力が大きくなっても出力が動かなくなる（端が平ら）',
+         ha='center', fontsize=12.5, color=C_GREEN)
+fig.text(0.5, 0.505, 'ReLU系：正の入力はほぼそのまま通す（負の扱いがそれぞれ違う）',
+         ha='center', fontsize=12.5, color=C_GREEN)
+fig.subplots_adjust(left=0.062, right=0.995, top=0.905, bottom=0.115, hspace=0.55, wspace=0.20)
+savefig_checked(fig, ASSETS / 'activation_family.png', 170)
+plt.close(fig)
+print('saved activation_family.png')
 
 # 2) 2つのネットワークの構造図（回帰と分類で最後の出力と損失だけが違う）
 fig, axes = plt.subplots(1, 2, figsize=(12.8, 4.6))
