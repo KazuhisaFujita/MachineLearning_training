@@ -711,7 +711,7 @@ plt.close(fig)
 print('saved activation_overview.png')
 
 # 1c) 活性化関数いろいろ（本文スライド用の説明図）。資料2の一覧に資料1のステップ関数を足す。
-#     上段=端が平らになる飽和の型、下段=正の入力をほぼそのまま通す型。同じ入力範囲で並べて形を比べる。
+#     上段=ステップ関数と飽和する関数、下段=ReLU系。同じ入力範囲で並べて形を比べる。
 a_fam = np.linspace(-4, 4, 801)
 FAMILY = [
     ('ステップ関数  f(a) = 1（a ≧ 0）', np.where(a_fam >= 0, 1.0, 0.0), C_STEP, ''),
@@ -747,16 +747,16 @@ for i, (name, curve, color, note) in enumerate(FAMILY):
     if note:
         ax.text(0.03, 0.94, note, transform=ax.transAxes, fontsize=10.5, color=color, va='top')
 
-fig.text(0.5, 0.965, '飽和する型：入力が大きくなっても出力が動かなくなる（端が平ら）',
+fig.text(0.5, 0.965, 'ステップ関数と、両端で飽和する関数',
          ha='center', fontsize=12.5, color=C_GREEN)
-fig.text(0.5, 0.505, 'ReLU系：正の入力はほぼそのまま通す（負の扱いがそれぞれ違う）',
+fig.text(0.5, 0.505, 'ReLU系：正の側で出力が伸び、負の側の形が異なる',
          ha='center', fontsize=12.5, color=C_GREEN)
 fig.subplots_adjust(left=0.062, right=0.995, top=0.905, bottom=0.115, hspace=0.55, wspace=0.20)
 savefig_checked(fig, ASSETS / 'activation_family.png', 170)
 plt.close(fig)
 print('saved activation_family.png')
 
-# 2) 2つのネットワークの構造図（回帰と分類で最後の出力と損失だけが違う）
+# 2) 2つのネットワークの構造図（回帰と分類で隠れ層の構成は共通）
 fig, axes = plt.subplots(1, 2, figsize=(12.8, 4.6))
 
 
@@ -793,14 +793,14 @@ def draw_network(ax, n_in, n_out, in_footer, out_footer, title, subtitle):
     ax.axis('off')
 
 
-draw_network(axes[0], n_in=1, n_out=1, in_footer=['気温', '1個'], out_footer=['購入額', '1個'],
+draw_network(axes[0], n_in=1, n_out=1, in_footer=['気温', '1個'], out_footer=['標準化した', '購入額1個'],
              title='アイスクリーム（回帰）',
              subtitle='損失 = MSE（標準化した購入額）／ 読み方 = 円へ戻した数値')
 draw_network(axes[1], n_in=2, n_out=3, in_footer=['長さ・幅', '2個'],
              out_footer=['3クラスの', 'スコア'],
              title='Iris（分類）',
              subtitle='損失 = 交差エントロピー／ 読み方 = 最大のスコアの種類')
-fig.suptitle('同じ構造、違うのは最後の出力と損失', fontsize=18, color=C_GREEN)
+fig.suptitle('回帰と分類で共通する隠れ層の構成', fontsize=18, color=C_GREEN)
 plt.tight_layout(rect=(0, 0.07, 1, 0.93))
 savefig_checked(fig, ASSETS / 'network_architecture.png', 160)
 plt.close(fig)
