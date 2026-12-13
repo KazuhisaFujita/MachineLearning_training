@@ -1,0 +1,769 @@
+{
+  "environment": {
+    "python": "3.13.3",
+    "torch": "2.6.0",
+    "numpy": "2.5.3",
+    "matplotlib": "3.10.1",
+    "sklearn": "1.6.1",
+    "device": "cpu",
+    "notebook": "notebook/lesson06_cnn_digits_template.ipynb",
+    "note": "乱数シード42でこの環境（macOS・CPU・torch 2.6.0）で再実行した結果。スライド・metrics.jsonの数値はすべてこの再実行から取る。ノートブックに保存されていた出力（test acc=0.931・誤分類25）とはわずかに違う（本再実行は test acc=0.925・誤分類27）。差はtorchのバージョン・OS・実行順など環境違いに由来し、スライドの学習曲線（学習用loss・正解率）や混同行列などの内訳も保存出力から変わる。同じ環境（この .venv）で再実行すれば test acc=0.925 に再現した。受講者の環境では数値が変わる。"
+  },
+  "dataset": {
+    "name": "sklearn load_digits（手書き数字）",
+    "n_total": 1797,
+    "image_shape": [
+      8,
+      8
+    ],
+    "n_classes": 10,
+    "pixel_range_raw": [
+      0,
+      16
+    ],
+    "pixel_range_scaled": [
+      0.0,
+      1.0
+    ],
+    "normalization": "images / 16.0 で 0〜1 にそろえる（Notebook Step 1）",
+    "class_counts": {
+      "0": 178,
+      "1": 182,
+      "2": 177,
+      "3": 183,
+      "4": 181,
+      "5": 182,
+      "6": 181,
+      "7": 179,
+      "8": 174,
+      "9": 180
+    }
+  },
+  "split": {
+    "method": "train_test_split(test_size=0.2, random_state=42, stratify=labels)",
+    "n_train": 1437,
+    "n_test": 360,
+    "batch_size": 64,
+    "shuffle": true,
+    "n_train_batches": 23,
+    "class_counts_train": {
+      "0": 142,
+      "1": 146,
+      "2": 142,
+      "3": 146,
+      "4": 145,
+      "5": 145,
+      "6": 145,
+      "7": 143,
+      "8": 139,
+      "9": 144
+    },
+    "class_counts_test": {
+      "0": 36,
+      "1": 36,
+      "2": 35,
+      "3": 37,
+      "4": 36,
+      "5": 37,
+      "6": 36,
+      "7": 36,
+      "8": 35,
+      "9": 36
+    }
+  },
+  "model": {
+    "class": "SimpleCNN",
+    "features": [
+      "Conv2d(1, 8, k=3, p=1)",
+      "ReLU",
+      "MaxPool2d(2)",
+      "Conv2d(8, 16, k=3, p=1)",
+      "ReLU",
+      "MaxPool2d(2)"
+    ],
+    "classifier": [
+      "Flatten",
+      "Linear(64, 32)",
+      "ReLU",
+      "Linear(32, 10)"
+    ],
+    "shape_flow": {
+      "input": [
+        1,
+        8,
+        8
+      ],
+      "after_conv1_relu": [
+        8,
+        8,
+        8
+      ],
+      "after_pool1": [
+        8,
+        4,
+        4
+      ],
+      "after_conv2_relu": [
+        16,
+        4,
+        4
+      ],
+      "after_pool2": [
+        16,
+        2,
+        2
+      ],
+      "after_flatten": [
+        64
+      ],
+      "output_scores": [
+        10
+      ]
+    },
+    "n_params": 3658,
+    "loss": "CrossEntropyLoss（10クラスのスコア）",
+    "optimizer": "Adam lr=0.01",
+    "epochs": 8
+  },
+  "training": {
+    "epochs": 8,
+    "train_loss_per_epoch": [
+      2.1749,
+      1.0603,
+      0.4834,
+      0.3503,
+      0.22,
+      0.1825,
+      0.1753,
+      0.1717
+    ],
+    "train_acc_per_epoch": [
+      0.257,
+      0.669,
+      0.843,
+      0.88,
+      0.931,
+      0.94,
+      0.936,
+      0.935
+    ],
+    "note": "Notebookの学習曲線は学習用のみ（検証用データで分割していない）。よってこの曲線からは過学習は読み取れない。最終的な評価はテスト用で一度だけ行う（Notebook Step 5）。"
+  },
+  "test": {
+    "accuracy": 0.925,
+    "correct": 333,
+    "total": 360,
+    "n_misclassified": 27,
+    "one_image_points": 0.28,
+    "confusion_matrix": [
+      [
+        34,
+        0,
+        1,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        31,
+        2,
+        1,
+        0,
+        1,
+        0,
+        0,
+        1,
+        0
+      ],
+      [
+        0,
+        0,
+        35,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        1,
+        36,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        36,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        37,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        32,
+        0,
+        3,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        36,
+        0,
+        0
+      ],
+      [
+        0,
+        3,
+        4,
+        0,
+        0,
+        3,
+        1,
+        0,
+        24,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        2,
+        1,
+        0,
+        1,
+        0,
+        32
+      ]
+    ],
+    "per_class_recall": {
+      "0": {
+        "n_test": 36,
+        "correct": 34,
+        "recall": 0.944
+      },
+      "1": {
+        "n_test": 36,
+        "correct": 31,
+        "recall": 0.861
+      },
+      "2": {
+        "n_test": 35,
+        "correct": 35,
+        "recall": 1.0
+      },
+      "3": {
+        "n_test": 37,
+        "correct": 36,
+        "recall": 0.973
+      },
+      "4": {
+        "n_test": 36,
+        "correct": 36,
+        "recall": 1.0
+      },
+      "5": {
+        "n_test": 37,
+        "correct": 37,
+        "recall": 1.0
+      },
+      "6": {
+        "n_test": 36,
+        "correct": 32,
+        "recall": 0.889
+      },
+      "7": {
+        "n_test": 36,
+        "correct": 36,
+        "recall": 1.0
+      },
+      "8": {
+        "n_test": 35,
+        "correct": 24,
+        "recall": 0.686
+      },
+      "9": {
+        "n_test": 36,
+        "correct": 32,
+        "recall": 0.889
+      }
+    },
+    "confusions": {
+      "0->2": 1,
+      "0->4": 1,
+      "1->2": 2,
+      "1->3": 1,
+      "1->5": 1,
+      "1->8": 1,
+      "3->2": 1,
+      "6->0": 1,
+      "6->8": 3,
+      "8->1": 3,
+      "8->2": 4,
+      "8->5": 3,
+      "8->6": 1,
+      "9->4": 2,
+      "9->5": 1,
+      "9->7": 1
+    },
+    "top_confused_pairs": [
+      {
+        "pair": "8->2",
+        "count": 4
+      },
+      {
+        "pair": "6->8",
+        "count": 3
+      },
+      {
+        "pair": "8->1",
+        "count": 3
+      },
+      {
+        "pair": "8->5",
+        "count": 3
+      },
+      {
+        "pair": "1->2",
+        "count": 2
+      },
+      {
+        "pair": "9->4",
+        "count": 2
+      },
+      {
+        "pair": "0->2",
+        "count": 1
+      },
+      {
+        "pair": "0->4",
+        "count": 1
+      }
+    ],
+    "misclassified_detail": [
+      {
+        "test_index": 18,
+        "true": 9,
+        "pred": 4,
+        "pixel_mean": 0.292
+      },
+      {
+        "test_index": 22,
+        "true": 8,
+        "pred": 5,
+        "pixel_mean": 0.265
+      },
+      {
+        "test_index": 33,
+        "true": 6,
+        "pred": 8,
+        "pixel_mean": 0.273
+      },
+      {
+        "test_index": 36,
+        "true": 6,
+        "pred": 8,
+        "pixel_mean": 0.321
+      },
+      {
+        "test_index": 51,
+        "true": 8,
+        "pred": 1,
+        "pixel_mean": 0.261
+      },
+      {
+        "test_index": 86,
+        "true": 8,
+        "pred": 1,
+        "pixel_mean": 0.266
+      },
+      {
+        "test_index": 87,
+        "true": 1,
+        "pred": 3,
+        "pixel_mean": 0.251
+      },
+      {
+        "test_index": 89,
+        "true": 1,
+        "pred": 8,
+        "pixel_mean": 0.354
+      },
+      {
+        "test_index": 101,
+        "true": 9,
+        "pred": 5,
+        "pixel_mean": 0.261
+      },
+      {
+        "test_index": 124,
+        "true": 8,
+        "pred": 1,
+        "pixel_mean": 0.27
+      },
+      {
+        "test_index": 127,
+        "true": 8,
+        "pred": 2,
+        "pixel_mean": 0.271
+      },
+      {
+        "test_index": 128,
+        "true": 3,
+        "pred": 2,
+        "pixel_mean": 0.293
+      },
+      {
+        "test_index": 140,
+        "true": 0,
+        "pred": 4,
+        "pixel_mean": 0.287
+      },
+      {
+        "test_index": 147,
+        "true": 8,
+        "pred": 6,
+        "pixel_mean": 0.299
+      },
+      {
+        "test_index": 148,
+        "true": 1,
+        "pred": 2,
+        "pixel_mean": 0.262
+      },
+      {
+        "test_index": 172,
+        "true": 8,
+        "pred": 2,
+        "pixel_mean": 0.269
+      },
+      {
+        "test_index": 178,
+        "true": 8,
+        "pred": 5,
+        "pixel_mean": 0.275
+      },
+      {
+        "test_index": 195,
+        "true": 6,
+        "pred": 8,
+        "pixel_mean": 0.319
+      },
+      {
+        "test_index": 228,
+        "true": 1,
+        "pred": 5,
+        "pixel_mean": 0.257
+      },
+      {
+        "test_index": 231,
+        "true": 9,
+        "pred": 7,
+        "pixel_mean": 0.324
+      },
+      {
+        "test_index": 233,
+        "true": 8,
+        "pred": 2,
+        "pixel_mean": 0.322
+      },
+      {
+        "test_index": 254,
+        "true": 8,
+        "pred": 2,
+        "pixel_mean": 0.346
+      },
+      {
+        "test_index": 261,
+        "true": 6,
+        "pred": 0,
+        "pixel_mean": 0.287
+      },
+      {
+        "test_index": 276,
+        "true": 8,
+        "pred": 5,
+        "pixel_mean": 0.267
+      },
+      {
+        "test_index": 291,
+        "true": 9,
+        "pred": 4,
+        "pixel_mean": 0.255
+      },
+      {
+        "test_index": 294,
+        "true": 1,
+        "pred": 2,
+        "pixel_mean": 0.257
+      },
+      {
+        "test_index": 313,
+        "true": 0,
+        "pred": 2,
+        "pixel_mean": 0.253
+      }
+    ]
+  },
+  "convolution_demo": {
+    "note": "Notebook本文に無い説明図。資料p7の9×9画像A・資料p8の3×3フィルタで畳み込みを再現し、特徴マップが資料p10の印刷値と完全一致することをコード内で assert 検証している（peak_value=3）。",
+    "feature_map": [
+      [
+        0,
+        1,
+        0,
+        3,
+        0,
+        1,
+        0
+      ],
+      [
+        0,
+        1,
+        1,
+        2,
+        1,
+        1,
+        0
+      ],
+      [
+        1,
+        0,
+        2,
+        0,
+        2,
+        0,
+        1
+      ],
+      [
+        1,
+        2,
+        2,
+        2,
+        2,
+        2,
+        1
+      ],
+      [
+        1,
+        1,
+        2,
+        1,
+        2,
+        1,
+        1
+      ],
+      [
+        0,
+        2,
+        0,
+        0,
+        0,
+        2,
+        0
+      ],
+      [
+        1,
+        1,
+        0,
+        0,
+        0,
+        1,
+        1
+      ]
+    ],
+    "peak_value": 3,
+    "peak_position_rc": [
+      0,
+      3
+    ],
+    "matches_lecture_p10": true
+  },
+  "pooling_demo": {
+    "note": "Notebook本文に無い説明図。資料p19の4×4特徴マップのMaxPoolingを再現し、出力が資料の印刷値 [[3,4],[2,3]] と完全一致することをコード内で assert 検証している。",
+    "input": [
+      [
+        1,
+        3,
+        2,
+        1
+      ],
+      [
+        2,
+        0,
+        4,
+        2
+      ],
+      [
+        0,
+        1,
+        2,
+        1
+      ],
+      [
+        2,
+        1,
+        0,
+        3
+      ]
+    ],
+    "output": [
+      [
+        3,
+        4
+      ],
+      [
+        2,
+        3
+      ]
+    ],
+    "matches_lecture_p19": true
+  },
+  "activation_maps": {
+    "note": "Notebook本文に無い補足図。誤分類の最初の画像（test.misclassified_detail[0]）を通した特徴マップ。図の各色はマップごとに独立のスケール。dead_* は「テスト全360枚で最大活性が0」のフィルタ番号（この実行・このテスト集合での基準）。",
+    "sample_test_index": 18,
+    "conv1_max_over_test": [
+      4.1856,
+      2.878,
+      0.0,
+      1.6734,
+      2.7052,
+      1.5495,
+      2.9324,
+      2.453
+    ],
+    "conv2_max_over_test": [
+      0.0,
+      6.7648,
+      7.3498,
+      8.8546,
+      3.5821,
+      5.686,
+      6.5127,
+      8.3027,
+      4.6001,
+      0.0,
+      3.7171,
+      9.4146,
+      0.0,
+      2.7346,
+      7.0304,
+      3.9372
+    ],
+    "dead_conv1": [
+      2
+    ],
+    "dead_conv2": [
+      0,
+      9,
+      12
+    ]
+  },
+  "filter_sweep": {
+    "note": "Notebook 演習2に対応する追加実行。データ分割は本文と同一（test_size=0.2, random_state=42, stratify）。conv1のフィルタ数nfだけを変え、conv2=2nf、全結合を4nfへ連動。バッチ順は共通ジェネレータ（seed1234）で揃え、重み初期値の違いを残すためシード42・0・1で再実行。本文のモデルは nf=8。フィルタ数が増えるとパラメータも増えるので、精度差は初期値と容量が混ざった結果として読む（1シードや検証なしの単一テストで優劣を断定しない）。",
+    "filters": [
+      8,
+      16,
+      32,
+      64
+    ],
+    "seeds": [
+      42,
+      0,
+      1
+    ],
+    "test_acc_by_seed": {
+      "8": {
+        "42": 0.964,
+        "0": 0.933,
+        "1": 0.958
+      },
+      "16": {
+        "42": 0.964,
+        "0": 0.964,
+        "1": 0.978
+      },
+      "32": {
+        "42": 0.978,
+        "0": 0.983,
+        "1": 0.975
+      },
+      "64": {
+        "42": 0.986,
+        "0": 0.969,
+        "1": 0.981
+      }
+    },
+    "test_acc_mean": {
+      "8": 0.952,
+      "16": 0.969,
+      "32": 0.979,
+      "64": 0.979
+    },
+    "test_acc_minmax": {
+      "8": [
+        0.933,
+        0.964
+      ],
+      "16": [
+        0.964,
+        0.978
+      ],
+      "32": [
+        0.975,
+        0.983
+      ],
+      "64": [
+        0.969,
+        0.986
+      ]
+    },
+    "n_params": {
+      "8": 3658,
+      "16": 13706,
+      "32": 53002,
+      "64": 208394
+    }
+  }
+}
