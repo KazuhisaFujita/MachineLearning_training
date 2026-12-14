@@ -69,17 +69,17 @@ style: |
 
 テーマ6
 
-<!-- 対応資料: ../notebook/lesson06_cnn_digits_template.ipynb。講義資料「人工知能と学習理論8 畳み込みニューラルネットワーク」（藤田一寿, Ver. 20240715, リポジトリ直下 08_CNN.pdf）。スライド中では「資料」と呼び、p数字はこのPDFのページ。lesson05「ニューラルネットワーク」（slides_05）に引き続いて、表形式データ→画像へ進む。本Deckは資料47枚を章順に復習＋補足する構成（導入7〜10／畳み込み11〜16／プーリング17〜19／全結合と学習20〜22／表現の理論23〜27／実習28〜45／発展46〜50／演習2の発展51〜52／まとめ53／レポート54。対応表は6枚目）。スライドの数値は .venv で Notebook を初期設定（torch.manual_seed(42)）で再実行した結果（slides_06/assets/metrics.json）。 -->
+<!-- 対応資料: ../notebook/lesson06_cnn_digits_template.ipynb。講義資料「人工知能と学習理論8 畳み込みニューラルネットワーク」（藤田一寿, Ver. 20240715, リポジトリ直下 08_CNN.pdf）。スライド中では「資料」と呼び、p数字はこのPDFのページ。lesson05「ニューラルネットワーク」（slides_05）に引き続いて、表形式データ→画像へ進む。本Deckは資料47枚を章順に復習＋補足する構成（導入7〜10／畳み込み11〜16／プーリング17〜19／全結合と学習20〜22／表現の理論23〜27／実習28〜47（35〜36にlesson05接続の復習を挿入）／発展48〜52／演習2の発展53〜54／まとめ55／レポート56。対応表は6枚目）。スライドの数値は .venv で Notebook を初期設定（torch.manual_seed(42)）で再実行した結果（slides_06/assets/metrics.json）。 -->
 
 ---
 
 # 今日、確かめたいこと
 
 1. <strong>CNNは画像をどう見ているのか</strong> — 畳み込みとプーリングは何を計算しているか（スライド11〜19）
-2. <strong>フィルタの数値の中身は何か</strong> — 人が設計した値ではなく学習で得られたもの。実際の値と反応を見る（スライド21・44〜45）
-3. <strong>モデルはどこで当たり、どこで間違えるか</strong> — テスト正解率・混同行列・誤分類の画像を読む（スライド39〜43）
+2. <strong>フィルタの数値の中身は何か</strong> — 人が設計した値ではなく学習で得られたもの。実際の値と反応を見る（スライド21・46〜47）
+3. <strong>モデルはどこで当たり、どこで間違えるか</strong> — テスト正解率・混同行列・誤分類の画像を読む（スライド41〜45）
 
-<div class="small">講義「人工知能と学習理論8 畳み込みニューラルネットワーク」（<strong>資料</strong>）を章順に復習し、Notebookの実習と結びつけるために補足します。資料のどのページをどのスライドで見るかは6枚目の対応表にまとめました。</div>
+<div class="small">講義「人工知能と学習理論8 畳み込みニューラルネットワーク」（<strong>資料</strong>）を章順にたどり、Notebookの実習と結びつけるために補足します。資料のどのページをどのスライドで見るかは6枚目の対応表にまとめました。</div>
 
 <!-- 学習のゴールを3問で提示（lesson02「今日、確かめたいこと」の形式）。本スライドDeckは資料47枚の構成（p2-6導入/p7-13・22畳み込み/p14-20プーリング/p21・23-24全結合と学習/p25-32表現/p33-45発展/p46-47まとめ）を順に復習する構成。-->
 
@@ -131,7 +131,7 @@ lesson05では<strong>表形式データ</strong>を入力しました。今日�
 | 入力の形 | 特徴量を横に並べた行 | <strong>縦横のグリッド</strong>（位置関係がある） |
 | モデル | 隠れ層はLinear＋ReLU | 畳み込み＋ReLU＋<strong>MaxPool</strong>＋全結合 |
 
-- 画像もピクセル値を並べた数値データなので、<strong>lesson05の多層パーセプトロンでも分類はできます</strong>（7枚目で資料p2を復習）
+- 画像もピクセル値を並べた数値データなので、<strong>lesson05の多層パーセプトロンでも分類はできます</strong>（7枚目で資料p2を確認）
 - しかし表の形にすると「どのピクセルがどこにあるか」が失われ、<strong>局所的な特徴や位置関係を活かせません</strong>
 
 <!-- 資料p2の論点は7枚目の復習スライドに譲り、ここでは入力の形とモデルの違いの対比に絞る。 -->
@@ -150,19 +150,19 @@ lesson05では<strong>表形式データ</strong>を入力しました。今日�
 <tr><td>プーリング：Maxプーリング・役割・情報の集約</td><td>p14〜20</td><td>17〜19</td></tr>
 <tr><td>全結合層とCNNの学習（フィルタ）、本モデルの形のflow</td><td>p21・23〜24</td><td>20〜22</td></tr>
 <tr><td>表現の理論：階層的特徴・データ多様体・階層/分散表現・表現学習</td><td>p25〜32</td><td>23〜27</td></tr>
-<tr><td><strong>実習：CNNで手書き数字（Notebook）</strong></td><td>—</td><td>28〜45</td></tr>
-<tr><td>発展：転移学習・敵対的攻撃・脳の視覚と歴史・応用</td><td>p33〜45</td><td>46〜50</td></tr>
-<tr><td>発展（演習2：フィルタ数比較＝追加実行）／まとめ</td><td>p46〜47</td><td>51〜53</td></tr>
+<tr><td><strong>実習：CNNで手書き数字（Notebook）</strong> ※35〜36にlesson05復習を挿入</td><td>—</td><td>28〜47</td></tr>
+<tr><td>発展：転移学習・敵対的攻撃・脳の視覚と歴史・応用</td><td>p33〜45</td><td>48〜52</td></tr>
+<tr><td>発展（演習2：フィルタ数比較＝追加実行）／まとめ</td><td>p46〜47</td><td>53〜55</td></tr>
 </tbody>
 </table>
 
-<div class="small">スライド中の「資料p数字」はこのPDFのページです。復習だけでなく、Notebookのコード・実際の数値・可視化での<strong>補足</strong>を各所に添えています。</div>
+<div class="small">スライド中の「資料p数字」はこのPDFのページです。Notebookのコード・実際の数値・可視化による<strong>補足</strong>を各所に添えています。</div>
 
 <!-- Deck全体の構成が資料の章順になっていることを最初に示す（p29 データ多様体〜p32 局所表現まで復習対象として含む）。実習・発展・まとめへの対応も示し、受講者が資料とスライドを往復できるようにする。 -->
 
 ---
 
-# 資料p2〜3の復習 — MLPで画像認識、「深くすれば」大丈夫？
+# 資料p2〜3 — MLPで画像認識、「深くすれば」大丈夫？
 
 - 画像は<strong>画素の値を並べた数値データ</strong>です。したがってlesson05の<strong>多層パーセプトロンでも分類はできます</strong>（資料p2）
 - ただしピクセルを横に並べた行にすると、MLPは<strong>画像の局所的な特徴や画素の位置関係を利用する構造にはなっていません</strong>（p2）
@@ -185,7 +185,7 @@ lesson05では<strong>表形式データ</strong>を入力しました。今日�
 
 ---
 
-# 資料p4〜5の復習 — 画像の特徴と性質
+# 資料p4〜5 — 画像の特徴と性質
 
 資料p4は文字Aで「特徴」を考えます: <strong>分解</strong>すると斜めの線・横線・尖った形状。逆に<strong>推論</strong>して「これらの特徴を持つならAだろう」。
 
@@ -199,7 +199,7 @@ lesson05では<strong>表形式データ</strong>を入力しました。今日�
 
 ---
 
-# 資料p6の復習 — CNNを構成する3つの部品
+# 資料p6 — CNNを構成する3つの部品
 
 <div class="flow narrow">
 <div class="box"><strong>畳み込み層</strong>画像の局所特徴を捉える。<br>資料の例では文字Aの「上の尖り」「中央のT字・横線」「下部の斜め線」</div>
@@ -227,7 +227,7 @@ lesson05では<strong>表形式データ</strong>を入力しました。今日�
 
 ---
 
-# 特徴マップを読む — どこに、どれだけ反応したか <span class="src">資料p10〜11の復習</span>
+# 特徴マップを読む — どこに、どれだけ反応したか <span class="src">資料p10〜11</span>
 
 前スライドの特徴マップ（7×7）を読むと:
 
@@ -241,7 +241,7 @@ lesson05では<strong>表形式データ</strong>を入力しました。今日�
 
 ---
 
-# 畳み込みは lesson05の「重み付き和」 <span class="src">資料p9の復習</span>
+# 畳み込みは lesson05の「重み付き和」 <span class="src">資料p9</span>
 
 資料p9のとおり、畳み込みの計算は<strong>人工ニューロンと同じ</strong>です。lesson05で見た <code>nn.Linear</code> の重み付き和が、画像の上で<strong>位置をずらしながら</strong>繰り返されているものと考えるとつながります。
 
@@ -255,7 +255,7 @@ $$y = f\left(\sum_{i=1}^{9} w_i x_i + b\right)$$
 
 ---
 
-# 受容野 — 層を重ねると広く見る <span class="src">資料p12の復習</span>
+# 受容野 — 層を重ねると広く見る <span class="src">資料p12</span>
 
 あるユニットの出力に影響する<strong>入力画像の範囲</strong>を<strong>受容野</strong>と呼びます。
 
@@ -267,7 +267,7 @@ $$y = f\left(\sum_{i=1}^{9} w_i x_i + b\right)$$
 
 ---
 
-# 畳み込み層の役割 — 局所結合と重み共有 <span class="src">資料p13の復習</span>
+# 畳み込み層の役割 — 局所結合と重み共有 <span class="src">資料p13</span>
 
 <div class="flow narrow">
 <div class="box"><strong>局所結合</strong>各ユニットは前の層の一部分とだけ接続</div>
@@ -283,7 +283,7 @@ $$y = f\left(\sum_{i=1}^{9} w_i x_i + b\right)$$
 
 ---
 
-# ストライドとパディング — 出力サイズ <span class="src">資料p22の復習</span>
+# ストライドとパディング — 出力サイズ <span class="src">資料p22</span>
 
  convolutionの出力サイズは、フィルタサイズ $K$・ストライド $S$・パディング $P$ から決まります（資料p22）。
 
@@ -309,7 +309,7 @@ $$H_{out} = \frac{H + 2P - K}{S} + 1$$
 
 ---
 
-# 画像がずれると、何が起きるか <span class="src">資料p17〜18の復習</span>
+# 画像がずれると、何が起きるか <span class="src">資料p17〜18</span>
 
 資料は画像Aと、<strong>それを1ピクセル右にずらした画像</strong>で比べます。
 
@@ -323,7 +323,7 @@ $$H_{out} = \frac{H + 2P - K}{S} + 1$$
 
 ---
 
-# プーリングがする仕事と、あきらめること <span class="src">資料p19〜20の復習</span>
+# プーリングがする仕事と、あきらめること <span class="src">資料p19〜20</span>
 
 <div class="flow narrow" style="margin-top:6px">
 <div class="box"><strong>得られること</strong>少しの位置ズレに強くなる<br>地図が小さくなり計算量が減る</div>
@@ -339,7 +339,7 @@ $$H_{out} = \frac{H + 2P - K}{S} + 1$$
 
 ---
 
-# 全結合層は lesson05のニューラルネットワーク <span class="src">資料p21の復習</span>
+# 全結合層は lesson05のニューラルネットワーク <span class="src">資料p21</span>
 
 畳み込みとプーリングで画像の特徴が取り出せたら、それを<strong>Flat</strong>してベクトルにし、<strong>lesson05と同じ全結合層</strong>に渡します。
 
@@ -351,7 +351,7 @@ $$H_{out} = \frac{H + 2P - K}{S} + 1$$
 
 ---
 
-# CNNは「フィルタを自分で学習する」 <span class="src">資料p23〜24の復習</span>
+# CNNは「フィルタを自分で学習する」 <span class="src">資料p23〜24</span>
 
 - 画像の特徴を捉える良いフィルタを、<strong>人が最初から設計できれば良い</strong>が、そうではない（資料p24）
 - CNNでは、<strong>フィルタの数値（重み）も誤差逆伝播で学習</strong>します（資料p23）
@@ -379,17 +379,17 @@ $$H_{out} = \frac{H + 2P - K}{S} + 1$$
 
 ---
 
-# CNNの階層的特徴 <span class="src">資料p25〜26の復習</span>
+# CNNの階層的特徴 <span class="src">資料p25〜26</span>
 
 - 資料p25（Zeiler & Fergus 2013 の可視化）: <strong>入力に近い層では画像を形作る線分の特徴</strong>、<strong>上位層に行くほど下位層の情報組み合わせた抽象的な情報</strong>になります
 - 資料p26も同じ話の別モデルでの可視化です（注記：画像は convolutional deep belief network のもの、Lee et al. 2009）
-- <strong>補足:</strong> これは大きく深く学習されたCNNでの観察です。午後の実習（スライド44〜45）でこのモデルの可視化を見たとき、「線分のように見えるか」を<strong>実際の図から</strong>判断します
+- <strong>補足:</strong> これは大きく深く学習されたCNNでの観察です。午後の実習（スライド46〜47）でこのモデルの可視化を見たとき、「線分のように見えるか」を<strong>実際の図から</strong>判断します
 
 <!-- 資料p25「畳み込みニューラルネットワーク」：入力に近い層では線分の特徴、上位層で組み合わせ→抽象的（Zeiler and Fergus 2013）。p26は convolutional deep belief network（Lee et al. 2009）の図で、同じ趣旨の可視化。この主張は次のデータ多様体・階層表現（p27-29）へつながる。 -->
 
 ---
 
-# データ多様体 <span class="src">資料p27〜28の復習</span>
+# データ多様体 <span class="src">資料p27〜28</span>
 
 <div class="twocol">
 <div>
@@ -414,7 +414,7 @@ p28:
 
 ---
 
-# 階層表現 <span class="src">資料p29の復習</span>
+# 階層表現 <span class="src">資料p29</span>
 
 - 初期の層で<strong>エッジなどの低レベル特徴</strong>を検知し、後続の層で<strong>タスクに必要な組み合わせ</strong>から高レベル特徴を作ります（p29）
 - 顔＝目、目＝エッジというように、世界が<strong>構成</strong>されているという考え方に対応します。<strong>構成的帰納バイアス</strong>（compositional inductive bias）
@@ -425,7 +425,7 @@ p28:
 
 ---
 
-# 分散表現と局所表現 <span class="src">資料p30・p32の復習</span>
+# 分散表現と局所表現 <span class="src">資料p30・p32</span>
 
 <div class="twocol">
 <div>
@@ -452,13 +452,13 @@ p28:
 
 ---
 
-# 表現学習 <span class="src">資料p31の復習</span>
+# 表現学習 <span class="src">資料p31</span>
 
 - CNNの最終層は全結合層＝<strong>分類を行う多層パーセプトロン（MLP）</strong>です（資料p31）
 - MLPは<strong>直前の層で抽出された特徴を使って分類</strong>します。つまりCNNは「<strong>MLPがタスクを容易に行えるよう、入力と特徴の変換を学習で獲得</strong>」しています。<strong>これが表現学習</strong>です（p31）
 - lesson05では、特徴量（気温・花びらの長さ）を<strong>人が与えたデータのまま</strong>MLPに通しました。今日はCNNが<strong>分類しやすい特徴への変換そのものを学習</strong>します
 
-<!-- 資料p31「表現学習」：CNNの最終層は分類のMLP／MLPは直前層の特徴で分類／CNNはMLPがタスクを容易に行えるよう入力と特徴の変換を学習で獲得＝表現学習／「問題を解くのに適したデータの表現を学習する」。階層的表現（p29）や分散表現（p30）は、この「学習で獲得される表現」の性質の説明。本実習の可視化（スライド44〜45）で何が得られたかを見る。 -->
+<!-- 資料p31「表現学習」：CNNの最終層は分類のMLP／MLPは直前層の特徴で分類／CNNはMLPがタスクを容易に行えるよう入力と特徴の変換を学習で獲得＝表現学習／「問題を解くのに適したデータの表現を学習する」。階層的表現（p29）や分散表現（p30）は、この「学習で獲得される表現」の性質の説明。本実習の可視化（スライド46〜47）で何が得られたかを見る。 -->
 
 ---
 
@@ -503,8 +503,8 @@ p28:
 | --- | --- | --- |
 | 31 | Step 0〜Step 2（読み込み・分割） | 形 (1797,8,8)・train batch 数=23 |
 | 34 | Step 3〜Step 4（モデル定義・学習） | 8エポックのloss・train正解率 |
-| 38 | Step 5（評価・誤分類） | Accuracy・誤分類数・画像 |
-| 54 | Step 6・振り返り・演習1/2 | 誤分類の考察・フィルタ数比較 |
+| 40 | Step 5（評価・誤分類） | Accuracy・誤分類数・画像 |
+| 56 | Step 6・振り返り・演習1/2 | 誤分類の考察・フィルタ数比較 |
 
 <!-- ページ番号は表紙を1枚目として数える。PyTorch導入（%pip install torch）と %matplotlib の確認もStep 0で。 -->
 
@@ -577,6 +577,42 @@ Notebookの<strong>Step 3〜Step 4</strong>（モデル定義・学習8エポッ
 3. 学習曲線（LossとAccuracyの2枚）の図が出ることを確認
 
 実行したらスライドに戻り、結果を共有します。
+
+---
+
+<!-- _class: compact -->
+
+# 復習 — エポックと損失関数 <span class="src">lesson05への接続</span>
+
+| | lesson05（前回） | lesson06（今日） |
+| --- | --- | --- |
+| エポック | 学習用<strong>全件で1回</strong>更新（batch learning） | 1エポック＝<strong>64枚ずつ23回</strong>更新（mini-batch） |
+| 損失関数 | 分類は交差エントロピー | <strong>同じ</strong> `CrossEntropyLoss` |
+| エポック数 | 分類<strong>200</strong>（回帰は600） | <strong>8固定</strong>（検証選びなし） |
+
+- <strong>エポック</strong> ＝ 学習データを「1周」使う回数。今日は学習用1437枚を1周、<strong>64枚ずつ22回＋最後の1回は29枚</strong>、計23回の更新です（1437÷64＝22.45）
+- <strong>損失関数</strong> ＝ 「予測と正解がどれほど離れているか」の1つの score。<strong>小さいほど良い</strong>値です。10クラスをランダム（全クラス等確率）だと交差エントロピーは <strong>ln(10)≈2.30</strong>
+- 実行例 `Epoch 1/8, loss=2.1749, acc=0.257`： **loss＝23バッチの平均**、**acc＝全1437枚の正解率**。予測を各バッチの<strong>更新前</strong>に行うため、平均は2.30よりやや低いです
+
+<!-- lesson05スライド「エポックとバッチ — 今回は全件で1回」（学習データ全体を使う回数、1エポック＝全件で1回更新=batch learning）・「分類の学習 — 200エポック、検証損失で選ぶ」（検証損失最小はepoch 22＝0.155。回帰は600エポック）への接続。lesson06は mini-batch（DataLoader batch_size=64, shuffle=True。1437/64=22.45→64枚×22回＋最後29枚の23バッチ、metrics.json split.n_train_batches=23）。損失は nn.CrossEntropyLoss、Adam lr=0.01、epochs=8（Notebook Step 4）。ln(10)=2.3026。epoch 1 の loss 2.1749 は 23 バッチの loss.item() の単純平均（全件加重平均なら2.184）。outputs（loss・バッチ正解率）は各バッチ optimizer.step() 前のモデルで計算されるので、バッチ1は初期重み（本実行実測 ≈2.32）、バッチ2以降は前までの更新が効く。よって平均は ln(10) よりやや低い。acc 0.257 は correct/total ＝ エポック中全1437枚の正解率（バッチ正解率の単純平均なら0.259）。表示値は本資料の実行（シード42）の例で、環境により多少変わる（README環境差の項）。 -->
+
+---
+
+# 学習曲線の読み方 <span class="src">lesson05への接続</span>
+
+グラフを見たら、まず<strong>3つ</strong>を確認します。
+
+<div class="flow narrow">
+<div class="box"><strong>1. 軸は何か</strong>横軸＝エポック（周）、縦軸＝損失・正解率</div>
+<div class="box"><strong>2. 誰の線か</strong>学習用か検証用か。今日は学習用のみ</div>
+<div class="box"><strong>3. 何が変わったか</strong>まだ改善中か、横ばいか。変化の速さも見る</div>
+</div>
+
+- lesson05は<strong>各グラフに2本</strong>（学習用・検証用）の線があり、<strong>検証損失</strong>が最小の時点（200エポック中 epoch 22）の重みを選びました
+- 今日は<strong>検証用がない</strong>ので各グラフに<strong>学習用の線が1本ずつ</strong>、エポック数<strong>8固定</strong>です。この図から<strong>学習が進んでいること</strong>（損失↓・正解率↑）は読めますが、<strong>過学習は判断できません</strong>
+- 未知データでの成績は、<strong>この後</strong>モデルが一度も見ていない<strong>テスト</strong>で判断します
+
+<!-- lesson05の分類は検証損失最小 epoch 22（0.155）、最終200エポックは 0.214（slides_05「正解率と損失の推移」「数字で見る — 正解率と損失は別のもの」。lesson05の図は正解率・損失の各パネルに学習用=青・検証用=緑の2本）。lesson06の曲線は学習用のみ（metrics.json training.note: この曲線からは過学習は読み取れない。learning_curve.png は Loss パネル=赤・Accuracy パネル=緑の各1本。色は図ごとに決まっているので、lesson05の「緑＝検証用」を持ち込まないよう口頭で補足するとよい）。lesson06は最後のエポック（8）の重みをそのまま採用し、その後にテストを一度だけ評価する（Notebook Step 4→5）。 -->
 
 ---
 
@@ -754,7 +790,7 @@ Notebookの<strong>Step 5</strong>（評価と誤分類の可視化）を実行�
 
 ---
 
-# 事前学習・転移学習・ファインチューニング <span class="src">資料p33〜34の復習</span>
+# 事前学習・転移学習・ファインチューニング <span class="src">資料p33〜34</span>
 
 | 言葉 | 意味（資料p33） |
 | --- | --- |
@@ -771,7 +807,7 @@ Notebookの<strong>Step 5</strong>（評価と誤分類の可視化）を実行�
 
 ---
 
-# 敵対的攻撃と FGSM <span class="src">資料p35〜38の復習</span>
+# 敵対的攻撃と FGSM <span class="src">資料p35〜38</span>
 
 - 学習済みCNNに<strong>誤分類させるための、ごく小さな画像の改変</strong>。人間には知覚できないレベルで十分です（p35-36）
 - <strong>FGSM</strong>（Fast Gradient Sign Method）: 各ピクセルを、<strong>損失の勾配の符号</strong>の方向に<strong>固定量 ε だけ</strong>動かす（p36）
@@ -787,7 +823,7 @@ $$\boldsymbol{x'} = \boldsymbol{x} + \epsilon \,\operatorname{sign}(\nabla_{\bol
 
 <!-- _class: dense -->
 
-# CNNのアイデアと、脳の視覚 <span class="src">資料p39〜43の復習</span>
+# CNNのアイデアと、脳の視覚 <span class="src">資料p39〜43</span>
 
 - 脳の視覚野は<strong>階層的な多段構成</strong>で、網膜から<strong>2つの経路</strong>が伸びます: 頭頂葉後部へ（<strong>動き・奥行き・空間</strong>）、側頭葉下部へ（<strong>形・色</strong>）（資料p39-40）
 - <strong>単純型細胞</strong>は<strong>ガボールフィルタに似た受容野</strong>（メキシカンハット型）で<strong>線分</strong>を捉えます。<strong>深層NNの下層にもガボールに似たフィルタが形成</strong>されます（p41）
@@ -799,7 +835,7 @@ $$\boldsymbol{x'} = \boldsymbol{x} + \epsilon \,\operatorname{sign}(\nabla_{\bol
 
 ---
 
-# CNNの歴史 <span class="src">資料p44の復習</span>
+# CNNの歴史 <span class="src">資料p44</span>
 
 | 年代 | 出来事 |
 | --- | --- |
@@ -814,7 +850,7 @@ $$\boldsymbol{x'} = \boldsymbol{x} + \epsilon \,\operatorname{sign}(\nabla_{\bol
 
 ---
 
-# 画像以外にも使える <span class="src">資料p45の復習</span>
+# 画像以外にも使える <span class="src">資料p45</span>
 
 | 畳み込み | データの例 |
 | --- | --- |
@@ -851,7 +887,7 @@ $$\boldsymbol{x'} = \boldsymbol{x} + \epsilon \,\operatorname{sign}(\nabla_{\bol
 
 ---
 
-# まとめ <span class="src">資料p46〜47の復習</span>
+# まとめ <span class="src">資料p46〜47</span>
 
 <strong>資料のまとめ（p47）の4点:</strong>
 
@@ -870,12 +906,12 @@ $$\boldsymbol{x'} = \boldsymbol{x} + \epsilon \,\operatorname{sign}(\nabla_{\bol
 
 ノートブックの「振り返り」「レポート課題」を、A4 1ページ程度にまとめます。
 
-1. <strong>CNNとは:</strong> 通常のNNと何が違い、なぜ画像に向いているか（資料p2-6の復習がそのまま答えになります）
+1. <strong>CNNとは:</strong> 通常のNNと何が違い、なぜ画像に向いているか（資料p2-6がそのまま答えになります）
 2. <strong>畳み込みとプーリング:</strong> 何が何を計算しているか（直感的説明でよい）
 3. <strong>誤分類の考察:</strong> 印象に残った誤分類例を1つ選び、なぜ間違えたか
 4. <strong>CNNの限界:</strong> どのような場合に失敗しやすいか、精度を上げるには
 
-<div class="small">演習1: 誤分類画像を5枚表示して考察。演習2: フィルタ数（16・32・64）を変えて比較。比較はデータ分割・学習率・エポック数を揃え、自分の実行結果を使うこと。テスト結果を見てから何度も条件を変えた試行は、厳密な最終評価には使えない点に注意（39枚目のテストの評価と同じ主軸です）。</div>
+<div class="small">演習1: 誤分類画像を5枚表示して考察。演習2: フィルタ数（16・32・64）を変えて比較。比較はデータ分割・学習率・エポック数を揃え、自分の実行結果を使うこと。テスト結果を見てから何度も条件を変えた試行は、厳密な最終評価には使えない点に注意（41枚目のテストの評価と同じ主軸です）。</div>
 
 <strong>今後の接続:</strong> 次回は<strong>クラスタリング</strong>です。今日は「0〜9というラベルが正しく当てられるか」を評価する<strong>教師あり学習</strong>でしたが、次は<strong>ラベルのないデータからまとまりを探す</strong>教師なし学習へ進みます。その先の<strong>発表会</strong>では、自分のデータを選び、EDA→モデリング→評価→報告を一巡します。「データを分ける → 学習する → 使っていないデータで評価する → 強みと弱みを読む」は、lesson03から今日まで続いた主軸そのものです。
 
