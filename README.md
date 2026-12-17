@@ -15,7 +15,7 @@
 |11/26| 第7回 | 分類の基礎 (演習) | 分類モデルの構築と精度の評価 |
 |12/3 | 第8回 | ニューラルネットワーク (講義) [資料1](https://speakerdeck.com/kfujita/04-neuralnetwork-perceptron)、[資料2](https://speakerdeck.com/kfujita/05-mlp-bp)| 基本構造、重み、活性化関数の理解 |
 |12/10| 第9回 | ニューラルネットワーク (演習) | 小規模なNNの構築と学習曲線の観察 |
-|12/17| 第10回 | [CNNによる画像分類 (講義)](https://www.docswell.com/s/k_fujita/K2EW45-2022-06-01-174358)  | 画像データの特性、畳み込みの仕組み |
+|12/17| 第10回 |CNNによる画像分類 (講義) [資料1](https://speakerdeck.com/kfujita/07-dnn)、[資料2](https://speakerdeck.com/kfujita/08-cnn)、[資料3](https://speakerdeck.com/kfujita/09-cnn-etc)  | 画像データの特性、畳み込みの仕組み |
 |12/14| 第11回 | CNNによる画像分類 (演習) | CNNモデルの構築と誤分類の考察 |
 | 1/7 | 第12回 | [クラスタリング (講義) ](https://www.docswell.com/s/k_fujita/KV212K-2022-05-25-102736)| 教師なし学習、データのまとまりの発見 |
 | 1/14| 第13回 | クラスタリング (演習) | クラスタリングの実装とPCAによる可視化 |
