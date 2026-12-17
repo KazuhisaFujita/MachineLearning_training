@@ -69,14 +69,14 @@ style: |
 
 テーマ6
 
-<!-- 対応資料: ../notebook/lesson06_cnn_digits_template.ipynb。講義資料「人工知能と学習理論8 畳み込みニューラルネットワーク」（藤田一寿, Ver. 20240715, リポジトリ直下 08_CNN.pdf）。スライド中では「資料」と呼び、p数字はこのPDFのページ。lesson05「ニューラルネットワーク」（slides_05）に引き続いて、表形式データ→画像へ進む。本Deckは資料47枚を章順に復習＋補足する構成（導入6〜9／畳み込み10〜15／プーリング16〜18／全結合と学習19〜21／表現の理論22〜26／実習27〜46（34〜35にlesson05接続の復習を挿入）／発展47〜51／任意の発展課題52〜53／まとめ54／提出課題55）。スライドの数値は .venv で Notebook を初期設定（torch.manual_seed(42)）で再実行した結果（slides_06/assets/metrics.json）。 -->
+<!-- 対応資料: ../notebook/lesson06_cnn_digits_template.ipynb。講義資料「人工知能と学習理論8 畳み込みニューラルネットワーク」（藤田一寿, Ver. 20240715, リポジトリ直下 08_CNN.pdf）。スライド中では「資料」と呼び、p数字はこのPDFのページ。lesson05「ニューラルネットワーク」（slides_05）に引き続いて、表形式データ→画像へ進む。本Deckは資料47枚を章順に復習＋補足する構成（導入3〜9／畳み込み10〜15／プーリング16〜18／全結合と学習19〜21／表現の理論22〜26／実習27〜45（34〜35にlesson05接続の復習を挿入、45にCNN vs MLP）／発展46〜52／任意の発展課題53〜54／まとめ55／提出課題56）。全56枚。スライドの数値は .venv で Notebook を初期設定（torch.manual_seed(42)）で再実行した結果（slides_06/assets/metrics.json）。 -->
 
 ---
 
 # 今日、確かめたいこと
 
 1. <strong>CNNは画像をどう見ているのか</strong> — 畳み込みとプーリングは何を計算しているか（スライド10〜18）
-2. <strong>フィルタの数値の中身は何か</strong> — 人が設計した値ではなく学習で得られたもの。実際の値と反応を見る（スライド20・45〜46）
+2. <strong>フィルタの数値の中身は何か</strong> — 人が設計した値ではなく学習で得られたもの。実際の値と反応を見る（スライド20・46〜47）
 3. <strong>モデルはどこで当たり、どこで間違えるか</strong> — テスト正解率・混同行列・誤分類の画像を読む（スライド40〜44）
 
 <div class="small">講義「人工知能と学習理論8 畳み込みニューラルネットワーク」（<strong>資料</strong>）を章順にたどり、Notebookの実習と結びつけるために補足します。</div>
@@ -115,9 +115,9 @@ style: |
 
 ![h:420](assets/cnn_architecture.png)
 
-<div class="caption">1枚の<strong>8×8の画像</strong>から始めて、<strong>畳み込み＋ReLU</strong>で局所特徴を取り出し、<strong>MaxPool</strong>で地図を小さくし、最後に<strong>Linear（全結合層）</strong>で10種類の数字を判別します。<code>Conv2d</code>はlesson05に無かった新しい層、<code>Linear</code>と<code>ReLU</code>はlesson05と同じもの です。</div>
+<div class="caption">1枚の<strong>28×28の画像</strong>から始めて、<strong>畳み込み＋ReLU</strong>で局所特徴を取り出し、<strong>MaxPool</strong>で地図を小さくし、最後に<strong>Linear（全結合層）</strong>で10種類の数字を判別します。<code>Conv2d</code>はlesson05に無かった新しい層、<code>Linear</code>と<code>ReLU</code>はlesson05と同じもの です。</div>
 
-<!-- 対応するコードは Notebook Step 3 の class SimpleCNN。形の流れ（1×8×8 → 8×8×8 → 8×4×4 → 16×4×4 → 16×2×2 → 64 → 32 → 10）は metrics.json の model.shape_flow。conv1=Conv2d(1,8,3,padding=1), conv2=Conv2d(8,16,3,padding=1), Linear(64,32), Linear(32,10)。 -->
+<!-- 対応するコードは Notebook Step 3 の class SimpleCNN。形の流れ（1×28×28 → 8×28×28 → 8×14×14 → 16×14×14 → 16×7×7 → 1568 → 32 → 10）は metrics.json の model.shape_flow。conv1=Conv2d(1,8,3,padding=1), conv2=Conv2d(8,16,3,padding=1), Linear(1568,32), Linear(32,10)。 -->
 
 ---
 
@@ -127,7 +127,7 @@ lesson05では<strong>表形式データ</strong>を入力しました。今日�
 
 | | lesson05（アイスクリーム・Iris） | lesson06（手書き数字） |
 | --- | --- | --- |
-| 入力 | 気温1個／花弁の長さ・幅2個 | 8×8 = 64個のピクセル値 |
+| 入力 | 気温1個／花弁の長さ・幅2個 | 28×28 = 784個のピクセル値 |
 | 入力の形 | 特徴量を横に並べた行 | <strong>縦横のグリッド</strong>（位置関係がある） |
 | モデル | 隠れ層はLinear＋ReLU | 畳み込み＋ReLU＋<strong>MaxPool</strong>＋全結合 |
 
@@ -153,11 +153,11 @@ lesson05では<strong>表形式データ</strong>を入力しました。今日�
 
 # 画像は「ピクセルのグリッド」
 
-![h:400](assets/digits_grid.png)
+![h:400](assets/mnist_grid.png)
 
-<div class="caption">sklearnのDigitsデータセットの手書き数字です。1枚は<strong>8×8のピクセル</strong>、各ピクセルは明るさの値を持ちます。ラベルは0〜9の<strong>10種類</strong>。データセット先頭の10枚で、上段がラベル0〜4、下段が5〜9です。</div>
+<div class="caption">MNIST（本家手書き数字）データセットです。1枚は<strong>28×28のピクセル</strong>、各ピクセルは明るさの値を持ちます。ラベルは0〜9の<strong>10種類</strong>。データセット先頭の10枚で、上段が 5,0,4,1,9、下段が 2,1,3,1,4（先頭は順不同）。</div>
 
-<!-- 総数1797枚、画像の形は (1797, 8, 8)。ピクセル値は元のデータで 0〜16（Notebookで /16.0 して 0〜1 に正規化）。クラス数は10。クラスごとの件数は 174〜183 とほぼ均等（metrics.json dataset.class_counts）。 -->
+<!-- 学習用60,000枚＋公式テスト10,000枚。画像の形は (60000, 28, 28)。ピクセル値は元のデータで 0〜255（Notebookで /255.0 して 0〜1 に正規化）。クラス数は10。クラスごとの件数は 5421〜6742 とほぼ均等（metrics.json dataset.class_counts）。ファイルは datasets/mnist/ 同梱の公式配布（IDX形式・チェックサム検証済み）で、ダウンロード不要。 -->
 
 ---
 
@@ -169,7 +169,7 @@ lesson05では<strong>表形式データ</strong>を入力しました。今日�
 - <strong>特徴の位置</strong>：同じ特徴が画像のいろいろな場所に現れる
 - <strong>特徴の組み合わせ</strong>：複雑な形は、単純な特徴の組み合わせでできている
 
-64個を横に並べた表にすると、<strong>近くにあるピクセルの関係</strong>や<strong>位置</strong>が薄れます。そこで、CNNは<strong>2次元のまま</strong>小さな範囲を見て特徴を取り出します。
+784個を横に並べた表にすると、<strong>近くにあるピクセルの関係</strong>や<strong>位置</strong>が薄れます。そこで、CNNは<strong>2次元のまま</strong>小さな範囲を見て特徴を取り出します。
 
 <!-- 資料p4「画像の特徴」：文字Aは斜めの線・横線・尖った形状から構成される（分解→推論の図）。資料p5「画像の性質」：局所的な特徴・特徴の位置・特徴の組み合わせの3点＋「CNNはこれらの性質を利用したニューラルネットワーク」。 -->
 
@@ -199,7 +199,7 @@ lesson05では<strong>表形式データ</strong>を入力しました。今日�
 
 <div class="caption">画像に<strong>3×3のフィルタ</strong>を当て、重なった部分の各要素を<strong>掛けて足します</strong>。資料の実例（画像A・フィルタ）で、描いた特徴マップは<strong>資料の値と完全一致</strong>します（コードで検証）。このフィルタは<strong>頂部（とんがり）の形</strong>に反応し、頂部を覆う位置で最大の応答 <strong>3</strong> が出ます。</div>
 
-<!-- 資料p7（画像A 9×9）・p8（フィルタ）→ p10（特徴マップ7×7）の実例そのもの。generate_slides_assets.py が特徴マップを計算し、資料p10の印刷値と完全一致を assert で検証（metrics.json convolution_demo.feature_map / peak_value=3 / peak_position_rc=[0,3]）。特徴マップの値が大きい場所＝そのフィルタが表す形に強く反応した場所（資料p10-11「特徴マップの値が大きい場所は、フィルタが表す画像特徴がある場所と一致する」）。この画像・フィルタは説明用の実例であり、Digitsの実データではない。 -->
+<!-- 資料p7（画像A 9×9）・p8（フィルタ）→ p10（特徴マップ7×7）の実例そのもの。generate_slides_assets.py が特徴マップを計算し、資料p10の印刷値と完全一致を assert で検証（metrics.json convolution_demo.feature_map / peak_value=3 / peak_position_rc=[0,3]）。特徴マップの値が大きい場所＝そのフィルタが表す形に強く反応した場所（資料p10-11「特徴マップの値が大きい場所は、フィルタが表す画像特徴がある場所と一致する」）。この画像・フィルタは説明用の実例であり、MNISTの実データではない。 -->
 
 ---
 
@@ -255,7 +255,7 @@ $$y = f\left(\sum_{i=1}^{9} w_i x_i + b\right)$$
 - <strong>異なるフィルタ</strong>を使えば、異なる特徴（異なる方向の線など）を取り出せます
 - 1つのフィルタが画像全体で作り出す、応答の地図を<strong>特徴マップ</strong>と呼びます
 
-<!-- 資料p13「畳み込み層の役割」: 局所結合・重みの共有・同じ特徴をさまざまな場所から抽出・異なるフィルタで異なる特徴・特徴マップ(feature map)。conv1は8フィルタ→8枚の特徴マップ、conv2は16フィルタ→16枚（Notebook の SimpleCNN）。重み共有はパラメータ数削減にも効く（8×8×3×3＋...）。 -->
+<!-- 資料p13「畳み込み層の役割」: 局所結合・重みの共有・同じ特徴をさまざまな場所から抽出・異なるフィルタで異なる特徴・特徴マップ(feature map)。conv1は8フィルタ→8枚の特徴マップ、conv2は16フィルタ→16枚（Notebook の SimpleCNN）。重み共有はパラメータ数削減にも効く（conv1は 8×1×3×3+8＝80 パラメータだけで画像全体をカバー）。 -->
 
 ---
 
@@ -265,11 +265,11 @@ $$y = f\left(\sum_{i=1}^{9} w_i x_i + b\right)$$
 
 $$H_{out} = \frac{H + 2P - K}{S} + 1$$
 
-- 今回のconvは $K=3, S=1, P=1$ なので $H_{out}=\frac{8+2-3}{1}+1=8$ → <strong>大きさは不変</strong>（8×8のまま）
+- 今回のconvは $K=3, S=1, P=1$ なので $H_{out}=\frac{28+2-3}{1}+1=28$ → <strong>大きさは不変</strong>（28×28のまま）
 - <strong>パディング</strong>：入力の周囲に値を補う。端もフィルタで見て、サイズを維持する役割
 - <strong>ストライド</strong>：フィルタを何ピクセルずつ動かすか。大きいほど出力は小さくなる
 
-<!-- 資料p22「ストライドとパディング」: Hout=(H+2P-K)/S+1。図の説明は本モデルの条件 K=3,S=1,P=1。MaxPool2d(2)はストライド2で高さ・幅が半分（8→4→2）。padding=1がなぜ8×8を保つかをこの式で示す。資料の並びではp21全結合層の直後だが、畳み込みの部品の話としてこの章にまとめている。 -->
+<!-- 資料p22「ストライドとパディング」: Hout=(H+2P-K)/S+1。図の説明は本モデルの条件 K=3,S=1,P=1。MaxPool2d(2)はストライド2で高さ・幅が半分（28→14→7）。padding=1がなぜ28×28を保つかをこの式で示す。資料の並びではp21全結合層の直後だが、畳み込みの部品の話としてこの章にまとめている。 -->
 
 ---
 
@@ -281,7 +281,7 @@ $$H_{out} = \frac{H + 2P - K}{S} + 1$$
 
 <div class="caption"><strong>MaxPool2d(2)</strong>は、特徴マップを<strong>2×2の範囲</strong>に分け、それぞれから<strong>最大の値</strong>を取り出して地図を小さくします。資料の4×4の特徴マップの実例で、右上のブロックの最大値<strong>4</strong>はそのまま残ります。出力は資料の値 <code>[[3,4],[2,3]]</code> と完全一致します（コードで検証）。</div>
 
-<!-- 資料p19の4×4特徴マップ→2×2 Maxプーリングの実例そのもの。generate_slides_assets.py が出力を計算し、資料の印刷値 [[3,4],[2,3]] との一致を assert で検証（metrics.json pooling_demo.input / output）。本モデルでは conv 後の 8×8 を MaxPool2d(2) で 4×4 に、conv2 後の 4×4 をもう一度 MaxPool2d(2) で 2×2 にしている（Notebook の SimpleCNN）。 -->
+<!-- 資料p19の4×4特徴マップ→2×2 Maxプーリングの実例そのもの。generate_slides_assets.py が出力を計算し、資料の印刷値 [[3,4],[2,3]] との一致を assert で検証（metrics.json pooling_demo.input / output）。本モデルでは conv 後の 28×28 を MaxPool2d(2) で 14×14 に、conv2 後の 14×14 をもう一度 MaxPool2d(2) で 7×7 にしている（Notebook の SimpleCNN）。 -->
 
 ---
 
@@ -320,7 +320,7 @@ $$H_{out} = \frac{H + 2P - K}{S} + 1$$
 畳み込みとプーリングで画像の特徴が取り出せたら、それを<strong>Flat</strong>してベクトルにし、<strong>lesson05と同じ全結合層</strong>に渡します。
 
 - 抽出された特徴を受け取り、<strong>「どのクラスか」を判別</strong>するのが全結合層です
-- 今回の全結合層は <code>Linear(64, 32) → ReLU → Linear(32, 10)</code>。lesson05の隠れ層と同じ形です
+- 今回の全結合層は <code>Linear(1568, 32) → ReLU → Linear(32, 10)</code>。lesson05の隠れ層と同じ形です
 - 10クラスの<strong>スコア</strong>が出て、最大のクラスを予測します（<code>argmax</code>）
 
 <!-- 資料p21「全結合層の役割」: 抽出された特徴を全結合層のNNに入力し、特徴とラベルの関係を学習＝識別問題を解く、特徴マップを入力し分類結果が出力。資料p31「表現学習」: CNNの最終層は分類を行うMLP、CNNはMLPがタスクを容易に行えるよう入力と特徴の変換を学習で獲得＝表現学習。lesson05では入力そのものだった特徴量を、CNNは前段の畳み込みで「作り出す」。 -->
@@ -342,12 +342,12 @@ $$H_{out} = \frac{H + 2P - K}{S} + 1$$
 <table style="font-size:26px">
 <thead><tr><th>層</th><th>出力の形 (ch, 高さ, 幅)</th><th>なぜその大きさに</th></tr></thead>
 <tbody>
-<tr><td>入力</td><td>1 × 8 × 8</td><td>白黒1チャンネル・8×8</td></tr>
-<tr><td>conv1 + ReLU</td><td>8 × 8 × 8</td><td>フィルタ8個・padding1でサイズ不変</td></tr>
-<tr><td>MaxPool(2)</td><td>8 × 4 × 4</td><td>2×2で半分の大きさ</td></tr>
-<tr><td>conv2 + ReLU</td><td>16 × 4 × 4</td><td>フィルタ16個・padding1で不変</td></tr>
-<tr><td>MaxPool(2)</td><td>16 × 2 × 2</td><td>2×2で半分</td></tr>
-<tr><td>Flatten</td><td>64（＝16×2×2）</td><td>全結合に入れたいため1本に</td></tr>
+<tr><td>入力</td><td>1 × 28 × 28</td><td>白黒1チャンネル・28×28</td></tr>
+<tr><td>conv1 + ReLU</td><td>8 × 28 × 28</td><td>フィルタ8個・padding1でサイズ不変</td></tr>
+<tr><td>MaxPool(2)</td><td>8 × 14 × 14</td><td>2×2で半分の大きさ</td></tr>
+<tr><td>conv2 + ReLU</td><td>16 × 14 × 14</td><td>フィルタ16個・padding1で不変</td></tr>
+<tr><td>MaxPool(2)</td><td>16 × 7 × 7</td><td>2×2で半分</td></tr>
+<tr><td>Flatten</td><td>1568（＝16×7×7）</td><td>全結合に入れたいため1本に</td></tr>
 </tbody>
 </table>
 
@@ -359,7 +359,7 @@ $$H_{out} = \frac{H + 2P - K}{S} + 1$$
 
 - 資料の可視化（Zeiler & Fergus 2013）: <strong>入力に近い層では画像を形作る線分の特徴</strong>、<strong>上位層に行くほど下位層の情報組み合わせた抽象的な情報</strong>になります
 - 資料の別の図も同じ話の別モデルでの可視化です（注記：画像は convolutional deep belief network のもの、Lee et al. 2009）
-- <strong>補足:</strong> これは大きく深く学習されたCNNでの観察です。午後の実習（スライド45〜46）でこのモデルの可視化を見たとき、「線分のように見えるか」を<strong>実際の図から</strong>判断します
+- <strong>補足:</strong> これは大きく深く学習されたCNNでの観察です。午後の実習（スライド46〜47）でこのモデルの可視化を見たとき、「線分のように見えるか」を<strong>実際の図から</strong>判断します
 
 <!-- 資料p25「畳み込みニューラルネットワーク」：入力に近い層では線分の特徴、上位層で組み合わせ→抽象的（Zeiler and Fergus 2013）。p26は convolutional deep belief network（Lee et al. 2009）の図で、同じ趣旨の可視化。この主張は次のデータ多様体・階層表現（p27-29）へつながる。 -->
 
@@ -372,7 +372,7 @@ $$H_{out} = \frac{H + 2P - K}{S} + 1$$
 
 - 高次元データは、たいてい<strong>低次元の構造（データ多様体）</strong>を作っています
 - 資料の例: 「5」の画像を<strong>位置と角度だけ</strong>変える場合、変わる要素は<strong>水平位置・垂直位置・回転角度の3つだけ</strong>
-- <strong>数値の数（64ピクセルなど）と、データの実質的な自由度は違う</strong>
+- <strong>数値の数（784ピクセルなど）と、データの実質的な自由度は違う</strong>
 
 </div>
 <div>
@@ -384,7 +384,7 @@ $$H_{out} = \frac{H + 2P - K}{S} + 1$$
 </div>
 </div>
 
-<!-- 資料p27「データ多様体」：5の画像の例（水平・垂直・回転の3自由度。高次元空間に埋め込まれた3次元多様体）。p28：多様体に適合した基底関数、NNは基底関数のセットと出力に必要な次元を学習。補足として、Digitsの8×8=64次元も「書き方」程度の自由度しかない点に触れられる。 -->
+<!-- 資料p27「データ多様体」：5の画像の例（水平・垂直・回転の3自由度。高次元空間に埋め込まれた3次元多様体）。p28：多様体に適合した基底関数、NNは基底関数のセットと出力に必要な次元を学習。補足として、MNISTの28×28=784次元も「書き方」程度の自由度しかない点に触れられる。 -->
 
 ---
 
@@ -438,12 +438,12 @@ $$H_{out} = \frac{H + 2P - K}{S} + 1$$
 
 # 今日のデータとゴール
 
-手書き数字（sklearnのDigits）をCNNで分類します。
+手書き数字（MNIST）をCNNで分類します。
 
 | 項目 | 内容 |
 | --- | --- |
-| データ | 手書き数字 <strong>1797枚</strong>（8×8ピクセル・10クラス） |
-| 入力 | 1枚＝縦横8×8のピクセル値（0〜1に正規化） |
+| データ | 手書き数字 学習用<strong>10,000枚</strong>＋公式テスト<strong>10,000枚</strong>（28×28ピクセル・10クラス） |
+| 入力 | 1枚＝縦横28×28のピクセル値（0〜1に正規化） |
 | 予測するもの | 数字 <strong>0〜9</strong>（10クラスのスコア→argmax） |
 | 損失関数 | 交差エントロピー（<code>CrossEntropyLoss</code>）＝lesson05の分類と同じ |
 
@@ -455,15 +455,15 @@ $$H_{out} = \frac{H + 2P - K}{S} + 1$$
 
 | データ | 役割 | 件数 |
 | --- | --- | --- |
-| <strong>学習用</strong> | 重み・フィルタを更新する | <strong>1437枚</strong> |
+| <strong>学習用</strong> | 重み・フィルタを更新する | <strong>10,000枚</strong>（60,000枚から層化抽出） |
 | 検証用 | （今回は作らない） | — |
-| <strong>テスト用</strong> | 最後に一度だけ評価する | <strong>360枚</strong> |
+| <strong>テスト用</strong> | 最後に一度だけ評価する | <strong>10,000枚</strong>（公式テストセットそのもの） |
 
 - 今回のNotebookは<strong>学習用・テスト用の2分割</strong>です。lesson05のような<strong>検証用データは使いません</strong>
-- 学習用1437枚を<strong>batch 64</strong>で回すので、1エポックに<strong>23回</strong>更新します（1437÷64）
+- 学習用10,000枚を<strong>batch 64</strong>で回すので、1エポックに<strong>157回</strong>更新します（10,000÷64＝156.25）
 - <strong>検証用がないので、学習曲線（次以降）は「学習用」だけ</strong>です。過学習の有無をこの曲線から直接は判断できません
 
-<!-- 分割は train_test_split(test_size=0.2, random_state=42, stratify=labels)。stratifyで各クラス比率を維持。学習1437/テスト360（テストは1クラス35〜37枚）。lesson05は学習/検証/テストの3分割で「検証用の値で重みを選んだ」が、lesson06のNotebookは検証用を作らず8エポック固定で学習し、テストで一度だけ評価する。この差を正直に示す（検証用の選別がない＝「最も良かった時点を選ぶ」手順はない）。バッチ更新（mini-batch）で lesson05のbatch learning（全件1回更新）とも違う。 -->
+<!-- 分割は train_test_split(train_images, train_labels, train_size=10000, random_state=42, stratify=train_labels)。層化抽出で各クラス比率を維持（学習用はクラス987〜1124枚）。テストはMNIST公式 t10k の10,000枚（クラス980〜1135枚）で、学習に使った60,000枚と完全に非交差。lesson05は学習/検証/テストの3分割で「検証用の値で重みを選んだ」が、lesson06のNotebookは検証用を作らず8エポック固定で学習し、テストで一度だけ評価する。この差を正直に示す（検証用の選別がない＝「最も良かった時点を選ぶ」手順はない）。バッチ更新（mini-batch）で lesson05のbatch learning（全件1回更新）とも違う。 -->
 
 ---
 
@@ -475,12 +475,14 @@ $$H_{out} = \frac{H + 2P - K}{S} + 1$$
 
 | 実習スライド | Notebookの見出し | 確認すること |
 | --- | --- | --- |
-| 30 | Step 0〜Step 2（読み込み・分割） | 形 (1797,8,8)・train batch 数=23 |
+| 30 | Step 0〜Step 2（読み込み・分割） | 形 (60000, 28, 28)・train batch 数=157 |
 | 33 | Step 3〜Step 4（モデル定義・学習） | 8エポックのloss・train正解率 |
 | 39 | Step 5（評価・誤分類） | Accuracy・誤分類数・画像 |
+| 45 | Step 5.5（CNN vs MLP・任意） | MLPとの正解率差 |
+| 53 | 発展課題（任意） | フィルタ数比較の読み方 |
 | 55 | 提出課題・発展課題 | 誤分類画像の観察・フィルタ数比較 |
 
-<!-- ページ番号は表紙を1枚目として数える。PyTorch導入（%pip install torch）と %matplotlib の確認もStep 0で。 -->
+<!-- ページ番号は表紙を1枚目として数える（本Deckの実際の枚数）。PyTorch導入（%pip install torch）と %matplotlib の確認もStep 0で。 -->
 
 ---
 
@@ -491,9 +493,9 @@ $$H_{out} = \frac{H + 2P - K}{S} + 1$$
 Notebookの<strong>Step 0〜Step 2</strong>（ライブラリ読み込み・データ読み込み・分割）を進みます。
 
 1. `device = cpu`（または cuda）と表示されることを確認
-2. 「画像データの形 = (1797, 8, 8)」「ラベルの形 = (1797,)」を見る
+2. 「画像データの形 = (60000, 28, 28)」「テスト画像の形 = (10000, 28, 28)」を見る
 3. サンプル画像（最初の数字）と、10枚のグリッド表示を見る
-4. 「train batch 数 = 23」の確認
+4. 「train batch 数 = 157」の確認（データはリポジトリ同梱。ダウンロード不要）
 
 実行したらスライドに戻り、結果を確認します。
 
@@ -501,7 +503,8 @@ Notebookの<strong>Step 0〜Step 2</strong>（ライブラリ読み込み・デ�
 
 # 画像をテンソルの形に整える
 
-![h:150](assets/digits_sample.png)
+<!-- datasets/mnist/ 同梱ファイルからの読み込み。図は学習用最初の1枚（label=5） -->
+![h:150](assets/mnist_sample.png)
 
 PyTorchのCNNは、入力を <strong>(データ数, チャンネル数, 高さ, 幅)</strong> の4次元で受け取ります（資料「画像データの形」解説）。
 
@@ -509,11 +512,11 @@ PyTorchのCNNは、入力を <strong>(データ数, チャンネル数, 高さ, 
 X_train_tensor = torch.tensor(X_train, dtype=torch.float32).unsqueeze(1)
 ```
 
-- `unsqueeze(1)` で「チャンネル数」の軸を1本足し、<strong>(1437, 8, 8) → (1437, 1, 8, 8)</strong> に
+- `unsqueeze(1)` で「チャンネル数」の軸を1本足し、<strong>(10000, 28, 28) → (10000, 1, 28, 28)</strong> に
 - 白黒画像なので<strong>チャンネル数は1</strong>。カラー画像ならRGBの<strong>3</strong>になる（資料の解説）
 - ラベルは整数のまま `torch.long`（交差エントロピーが求める形）
 
-<!-- Notebook Step 1 解説「画像データの形」: (データ数, チャンネル数, 高さ, 幅)、白黒は1ch、カラーはRGBの3ch。X_testも同様に (360,1,8,8)。図 digits_sample.png は最初の1枚（label=0）。 -->
+<!-- Notebook Step 1 解説「画像データの形」: (データ数, チャンネル数, 高さ, 幅)、白黒は1ch、カラーはRGBの3ch。X_testも同様に (10000,1,28,28)。図 mnist_sample.png は学習用最初の1枚（label=5）。Step 1 に dataset_name = 'kmnist' に切り替えるセルがあり、発展用にくずし文字（KMNIST）も同梱。 -->
 
 ---
 
@@ -528,15 +531,15 @@ class SimpleCNN(nn.Module):
             nn.Conv2d(8, 16, kernel_size=3, padding=1), nn.ReLU(), nn.MaxPool2d(2),
         )
         self.classifier = nn.Sequential(
-            nn.Flatten(), nn.Linear(64, 32), nn.ReLU(), nn.Linear(32, 10),
+            nn.Flatten(), nn.Linear(1568, 32), nn.ReLU(), nn.Linear(32, 10),
         )
 ```
 
 - `Conv2d(1, 8, 3, padding=1)`＝入力1ch→フィルタ8個、3×3、パディング1
 - `features`が画像を見て特徴を取り出す部分、`classifier`がlesson05型の全結合で判別する部分
-- 損失は <code>nn.CrossEntropyLoss</code>、optimizerは <code>Adam(lr=0.01)</code>。パラメータ数は<strong>3658個</strong>
+- 損失は <code>nn.CrossEntropyLoss</code>、optimizerは <code>Adam(lr=0.01)</code>。パラメータ数は<strong>26,698個</strong>
 
-<!-- Notebook Step 3。modelのrepr（保存済み・再実行共通）: Conv2d(1,8,3,padding=1)→ReLU→MaxPool2d(2)→Conv2d(8,16,3,padding=1)→ReLU→MaxPool2d(2)→Flatten→Linear(64,32)→ReLU→Linear(32,10)。n_params=3658（metrics.json model.n_params）。conv1の重み(8,1,3,3)+バイアス8、conv2(16,8,3,3)+バイアス16、fc1 64*32+32、fc2 32*10+10 の合計。 -->
+<!-- Notebook Step 3。modelのrepr（保存済み・再実行共通）: Conv2d(1,8,3,padding=1)→ReLU→MaxPool2d(2)→Conv2d(8,16,3,padding=1)→ReLU→MaxPool2d(2)→Flatten→Linear(1568,32)→ReLU→Linear(32,10)。n_params=26,698（metrics.json model.n_params）。conv1の重み(8,1,3,3)+バイアス8、conv2(16,8,3,3)+バイアス16、fc1 1568*32+32＝50,208、fc2 32*10+10 の合計。 -->
 
 ---
 
@@ -550,7 +553,7 @@ Notebookの<strong>Step 3〜Step 4</strong>（モデル定義・学習8エポッ
 2. `Epoch 1/8 … Epoch 8/8` の loss と train正解率（acc）が動いていくのを確認
 3. 学習曲線（LossとAccuracyの2枚）の図が出ることを確認
 
-実行したらスライドに戻り、結果を共有します。
+学習は8エポックで数十秒程度です（本実機のCPUで約15秒。環境により変わります）。終わったらスライドに戻り、結果を共有します。
 
 ---
 
@@ -560,15 +563,15 @@ Notebookの<strong>Step 3〜Step 4</strong>（モデル定義・学習8エポッ
 
 | | lesson05（前回） | lesson06（今日） |
 | --- | --- | --- |
-| エポック | 学習用<strong>全件で1回</strong>更新（batch learning） | 1エポック＝<strong>64枚ずつ23回</strong>更新（mini-batch） |
+| エポック | 学習用<strong>全件で1回</strong>更新（batch learning） | 1エポック＝<strong>64枚ずつ157回</strong>更新（mini-batch） |
 | 損失関数 | 分類は交差エントロピー | <strong>同じ</strong> `CrossEntropyLoss` |
 | エポック数 | 分類<strong>200</strong>（回帰は600） | <strong>8固定</strong>（検証選びなし） |
 
-- <strong>エポック</strong> ＝ 学習データを「1周」使う回数。今日は学習用1437枚を1周、<strong>64枚ずつ22回＋最後の1回は29枚</strong>、計23回の更新です（1437÷64＝22.45）
+- <strong>エポック</strong> ＝ 学習データを「1周」使う回数。今日は学習用10,000枚を1周、<strong>64枚ずつ156回＋最後の1回は16枚</strong>、計157回の更新です（10,000÷64＝156.25）
 - <strong>損失関数</strong> ＝ 「予測と正解がどれほど離れているか」の1つの score。<strong>小さいほど良い</strong>値です。10クラスをランダム（全クラス等確率）だと交差エントロピーは <strong>ln(10)≈2.30</strong>
-- 実行例 `Epoch 1/8, loss=2.1749, acc=0.257`： **loss＝23バッチの平均**、**acc＝全1437枚の正解率**。予測を各バッチの<strong>更新前</strong>に行うため、平均は2.30よりやや低いです
+- 実行例 `Epoch 1/8, loss=0.5005, acc=0.836`： **loss＝157バッチの平均**、**acc＝全10,000枚の正解率**。1バッチ目は初期重みでloss≈2.30 だが、2バッチ目以降で急下落するため1エポック目の平均は2.30よりずっと低い
 
-<!-- lesson05スライド「エポックとバッチ — 今回は全件で1回」（学習データ全体を使う回数、1エポック＝全件で1回更新=batch learning）・「分類の学習 — 200エポック、検証損失で選ぶ」（検証損失最小はepoch 22＝0.155。回帰は600エポック）への接続。lesson06は mini-batch（DataLoader batch_size=64, shuffle=True。1437/64=22.45→64枚×22回＋最後29枚の23バッチ、metrics.json split.n_train_batches=23）。損失は nn.CrossEntropyLoss、Adam lr=0.01、epochs=8（Notebook Step 4）。ln(10)=2.3026。epoch 1 の loss 2.1749 は 23 バッチの loss.item() の単純平均（全件加重平均なら2.184）。outputs（loss・バッチ正解率）は各バッチ optimizer.step() 前のモデルで計算されるので、バッチ1は初期重み（本実行実測 ≈2.32）、バッチ2以降は前までの更新が効く。よって平均は ln(10) よりやや低い。acc 0.257 は correct/total ＝ エポック中全1437枚の正解率（バッチ正解率の単純平均なら0.259）。表示値は本資料の実行（シード42）の例で、環境により多少変わる（README環境差の項）。 -->
+<!-- lesson05スライド「エポックとバッチ — 今回は全件で1回」（学習データ全体を使う回数、1エポック＝全件で1回更新=batch learning）・「分類の学習 — 200エポック、検証損失で選ぶ」（検証損失最小はepoch 22＝0.155。回帰は600エポック）への接続。lesson06は mini-batch（DataLoader batch_size=64, shuffle=True。10000/64=156.25→64枚×156回＋最後16枚の157バッチ、metrics.json split.n_train_batches=157）。損失は nn.CrossEntropyLoss、Adam lr=0.01、epochs=8（Notebook Step 4）。ln(10)=2.3026。epoch 1 の loss 0.5005 は 157 バッチの loss.item() の単純平均。outputs（loss・バッチ正解率）は各バッチ optimizer.step() 前のモデルで計算されるので、バッチ1は初期重み（loss≈2.3）、以降は前までの更新が効く。だから1エポック目でも平均は大きく下がる。acc 0.836 は correct/total ＝ エポック中全10,000枚の正解率。表示値は本資料の実行（シード42）の例で、環境により多少変わる（README環境差の項）。 -->
 
 ---
 
@@ -596,7 +599,7 @@ Notebookの<strong>Step 3〜Step 4</strong>（モデル定義・学習8エポッ
 
 ![h:360](assets/learning_curve.png)
 
-<div class="caption">左が<strong>学習用の損失</strong>（2.17 → 0.17）、右が<strong>学習用の正解率</strong>（0.26 → 0.93）。横軸はエポック（1〜8）。lesson05と違い<strong>検証用の曲線はありません</strong>。Notebookは検証用データを分割しておらず、この曲線は学習用データを測ったものです。</div>
+<div class="caption">左が<strong>学習用の損失</strong>（0.50 → 0.05）、右が<strong>学習用の正解率</strong>（0.84 → 0.98）。横軸はエポック（1〜8）。lesson05と違い<strong>検証用の曲線はありません</strong>。Notebookは検証用データを分割しておらず、この曲線は学習用データを測ったものです。</div>
 
 <!-- 値は metrics.json training.train_loss_per_epoch / train_acc_per_epoch（シード42の再実行）。Notebook Step 4.1の図そのもの（学習用のみ）。lesson05では毎エポックの検証値を測り「検証で一番良かった重みを選んだ」が、lesson06は検証用を作らず8エポックで学習を終え、最後にテストを一度評価するだけ。 -->
 
@@ -608,24 +611,24 @@ Notebookの<strong>Step 3〜Step 4</strong>（モデル定義・学習8エポッ
 
 | エポック | 学習用 損失 | 学習用 正解率 |
 | --- | --- | --- |
-| 1 | 2.1749 | 0.257 |
-| 2 | 1.0603 | 0.669 |
-| 3 | 0.4834 | 0.843 |
-| 5 | 0.2200 | 0.931 |
-| 8（最後） | 0.1717 | 0.935 |
+| 1 | 0.5005 | 0.836 |
+| 2 | 0.1430 | 0.956 |
+| 4 | 0.0903 | 0.970 |
+| 6 | 0.0563 | 0.980 |
+| 8（最後） | 0.0532 | 0.982 |
 
-- 損失は<strong>1エポック目2.17 → 8エポック0.17</strong>へ大きく下がり、正解率は<strong>0.26 → 0.93</strong>へ上昇します
-- 3〜4エポックで急激に良くなり、5エポック以降は<strong>緩やか</strong>になります
+- 損失は<strong>1エポック目0.50 → 8エポック0.05</strong>へ下がり、正解率は<strong>0.84 → 0.98</strong>へ上昇します
+- <strong>1エポック目で既に0.84</strong>。バッチ更新が1エポックで157回あり、1周のうちに何度も更新されるため学習が速く進みます
 - <strong>これは学習用の数値です。</strong>未知データで同じように良いかは、次に見る<strong>テスト</strong>で初めて分かります
 
-<!-- 値は metrics.json training.train_loss_per_epoch / train_acc_per_epoch。1エポック＝23バッチの更新（mini-batch、資料pには無いがNotebookの条件）。lesson05スライド「RMSEの数字で見る・検証用で選ぶ」では検証値でエポックを選んだが、lesson06は検証用がなくエポック数は8で固定（Notebook Step 4 の epochs=8）。 -->
+<!-- 値は metrics.json training.train_loss_per_epoch / train_acc_per_epoch。1エポック＝157バッチの更新（mini-batch、資料pには無いがNotebookの条件）。lesson05スライド「RMSEの数字で見る・検証用で選ぶ」では検証値でエポックを選んだが、lesson06は検証用がなくエポック数は8で固定（Notebook Step 4 の epochs=8）。最終エポックのlossが7→8で 0.042→0.0532 と僅かに上がった区間は、ミニバッチ学習では普通のこと。 -->
 
 ---
 
 # 学習ループ — lesson05と同じ4ステップ
 
 ```python
-for batch_images, batch_labels in train_loader:    # 1エポック＝23バッチ
+for batch_images, batch_labels in train_loader:    # 1エポック＝157バッチ
     optimizer.zero_grad()
     outputs = model(batch_images)                  # 1. 予測（順伝播）
     loss = criterion(outputs, batch_labels)        # 2. 損失
@@ -657,17 +660,17 @@ Notebookの<strong>Step 5</strong>（評価と誤分類の可視化）を実行�
 
 # テストの評価
 
-8エポック学習したモデルを、<strong>使っていないテスト用360枚</strong>で一度だけ評価します。
+8エポック学習したモデルを、<strong>使っていないテスト用10,000枚</strong>で一度だけ評価します。
 
 <div class="result">
-<div class="big">92.5<small>%</small></div>
-<div>テスト正解率（<strong>333 / 360枚</strong>正解）<br><span class="small">誤分類は27枚。1枚あたり約0.28ポイント動きます</span></div>
+<div class="big">97.3<small>%</small></div>
+<div>テスト正解率（<strong>9,726 / 10,000枚</strong>正解）<br><span class="small">誤分類は274枚。1枚あたり0.01ポイント動きます</span></div>
 </div>
 
 - `accuracy = (all_preds == all_labels).mean()` の値です
 - <strong>検証用がないため、これがこのモデルの成績の評価</strong>になります（テストは選びに使っていません）
 
-<!-- 値は metrics.json test（accuracy 0.925, correct 333, total 360, n_misclassified 27）。この環境（torch 2.6.0・CPU・シード42）の再実行値。Notebookの保存済み出力では 0.931・誤分類25 だったが、環境違いでわずかに変わる。 -->
+<!-- 値は metrics.json test（accuracy 0.973, correct 9726, total 10000, n_misclassified 274）。テストはMNIST公式 t10k。この環境（torch 2.6.0・CPU・シード42）の再実行値はノートブック保存出力（0.973・274）と完全一致。受講者の環境ではtorchのバージョン・OS違いで変わる。 -->
 
 ---
 
@@ -677,30 +680,31 @@ Notebookの<strong>Step 5</strong>（評価と誤分類の可視化）を実行�
 
 ![h:470](assets/confusion_matrix.png)
 
-<div class="caption">縦が<strong>実際の数字</strong>、横が<strong>モデルの予測</strong>。対角（左上〜右下）が正解。数は枚数、色は<strong>その行に占める割合</strong>。数字<strong>8</strong>の行が最も薄く、35枚中24枚しか正解していません。誤分類27枚のうち<strong>11枚が「実際の8」</strong>です。</div>
+<div class="caption">縦が<strong>実際の数字</strong>、横が<strong>モデルの予測</strong>。対角（左上〜右下）が正解。数は枚数、色は<strong>その行に占める割合</strong>。数字<strong>4</strong>の行が最も薄く、982枚中922枚しか正解していません。誤分類274枚のうち<strong>60枚が「実際の4」</strong>で、そのうち<strong>47枚が「9」</strong>です。</div>
 
-<!-- 混同行列は metrics.json test.confusion_matrix（rows=実際の数字, cols=予測）。対角和=333=正解数。色の濃淡は行内割合（行で割って正規化）。行8（実際の8）: 正解24、8→2が4、8→1が3、8→5が3、8→6が1。8はテスト360枚中35枚(9.7%)なのに誤分類27枚中11枚(40.7%)＝8の誤り率 11/35=31%（全体 27/360=7.5%）。この図は Notebook 本文には無い補足図（同じ学習済みモデル・同じテスト結果から計算）。 -->
+<!-- 混同行列は metrics.json test.confusion_matrix（rows=実際の数字, cols=予測）。対角和=9726=正解数。色の濃淡は行内割合（行で割って正規化）。行4（実際の4）: 正解922、4→9が47、4→1が6、4→2が2、4→8が2。行8: 8→5が11、8→9が8、8→0が7、8→3が7。行6: 6→5が16。5との混同（6→5・8→5・9→5など）が目立つ。この図は Notebook 本文には無い補足図（同じ学習済みモデル・同じテスト結果から計算）。 -->
 
 ---
 
 <!-- _class: compact -->
 
-# クラス別に見る — 8が最も苦手
+# クラス別に見る — 4が最も苦手
 
 | 数字 | 正解 / テスト | 再現率(recall) | 主な誤答 |
 | --- | --- | --- | --- |
-| 2, 4, 5, 7 | 35〜37 / 35〜37 | <strong>1.000</strong> | ほぼ完璧 |
-| 3 | 36 / 37 | 0.973 | 2 に1枚 |
-| 0 | 34 / 36 | 0.944 | 2・4 に |
-| 6 | 32 / 36 | 0.889 | <strong>8</strong> に3枚 |
-| 9 | 32 / 36 | 0.889 | 4・5・7 に |
-| <strong>1</strong> | 31 / 36 | 0.861 | 2 に2枚・3・5・8 各1 |
-| <strong>8</strong> | <strong>24 / 35</strong> | <strong>0.686</strong> | <strong>2・1・5・6</strong> に |
+| 0, 1 | 970・1124 / 980・1135 | <strong>0.990</strong> | ほぼ完璧 |
+| 3 | 998 / 1010 | 0.988 | 5・8 に各3枚 |
+| 5 | 874 / 892 | 0.980 | <strong>3</strong> に11枚 |
+| 9 | 979 / 1009 | 0.970 | 3・7 に各6枚 |
+| 7 | 998 / 1028 | 0.971 | <strong>2</strong> に12枚 |
+| 2 | 1008 / 1032 | 0.977 | <strong>1</strong> に10枚 |
+| 6・8 | 919・934 / 958・974 | 0.959 | <strong>5</strong> に16枚・11枚 |
+| <strong>4</strong> | <strong>922 / 982</strong> | <strong>0.939</strong> | <strong>9 に47枚</strong> |
 
-- <strong>数字8が最も再現率が低く（0.686）、2（4枚）・1・5（各3枚）・6（1枚）へ間違えています</strong>。誤分類27枚のうち11枚が8です
-- 1・6・9 も混同が見られます。2・4・5・7 はこのテストでは1枚も間違えていません
+- <strong>数字4が最も再現率が低く（0.939）、誤答60枚のうち47枚が「9」</strong>です。4の閉じた三角形が9の丸に似て見える書き方があります
+- 6・8 は「5」との混同が目立ちます（6→5が16枚・8→5が11枚）。0・1・3 はほぼ完璧です
 
-<!-- 再現率=metrics.json test.per_class_recall、主な誤答=test.confusions（8→2 が4件で最多、8→1・8→5が各3件、6→8が3件、1→2が2件、9→4が2件）。この実行の傾向であり、環境違いで変わる。 -->
+<!-- 再現率=metrics.json test.per_class_recall、主な誤答=test.confusions（4→9=47件が最多、6→5=16、7→2=12、5→3=11、8→5=11、2→1=10）。テストはクラス980〜1135枚。この実行の傾向であり、環境違いで変わる。 -->
 
 ---
 
@@ -721,14 +725,14 @@ Notebookの<strong>Step 5</strong>（評価と誤分類の可視化）を実行�
 <li>線が薄い・太い・途切れている</li>
 <li>他の数字と形が似ている</li>
 <li>書き方に個人差がある</li>
-<li>8×8なので細かい情報が失われている</li>
+<li>28×28でも線の途切れ・閉じ方で判定が変わる</li>
 </ul>
 </div>
 </div>
 
 誤分類画像だけでなく、<strong>正しく分類できた画像とも比べる</strong>のがコツです（Notebook「追加観察」）。モデルの限界は、データの難しさとセットで考えると説明しやすくなります。
 
-<!-- correct_example.png=Notebook 追加演習（正解例の最初の1枚）、misclassified_example.png=Notebook Step 5（誤分類の最初の1枚、この実行では true=9 → pred=4）。図の右のポイントは Notebook「追加観察: 正解例と誤分類例を比べる」本文の4項目。 -->
+<!-- correct_example.png=Notebook 追加演習（正解例の最初の1枚、metrics.json correct_example: test_index=2）。misclassified_example.png=Notebook Step 5（誤分類の最初の1枚、この実行では true=3 → pred=8、metrics.json test.misclassified_detail[0]）。図の右のポイントは Notebook「追加観察: 正解例と誤分類例を比べる」本文の4項目。 -->
 
 ---
 
@@ -738,9 +742,26 @@ Notebookの<strong>Step 5</strong>（評価と誤分類の可視化）を実行�
 
 ![h:250](assets/misclassified_gallery.png)
 
-<div class="caption">この実行で誤分類したテスト画像のうち最初の5枚です。見ると<strong>確かに紛らわしい</strong>ものが多いですが、8×8に潰された細部（輪の閉じ方・線の切れ目）で判定が分かれていることもあります。1枚選び、予測された数字に似て見える部分を探してみてください。</div>
+<div class="caption">この実行で誤分類したテスト画像のうち最初の5枚です（3→8, 4→9, 4→9, 9→8, 4→1）。見ると<strong>確かに紛らわしい</strong>ものが多いですが、丸の閉じ方・線が交差する位置で判定が分かれていることもあります。1枚選び、予測された数字に似て見える部分を探してみてください。</div>
 
-<!-- misclassified_gallery.png は metrics.json test.misclassified_detail の先頭5件: 9→4, 8→5, 6→8, 6→8, 8→1。この実行（この環境）の誤分類であり、別の環境・シードでは別の画像になる。提出課題で画像の見方を説明する例。 -->
+<!-- misclassified_gallery.png は metrics.json test.misclassified_detail の先頭5件: test_index 18(3→8), 115(4→9), 121(4→9), 151(9→8), 160(4→1)。この実行（この環境）の誤分類であり、別の環境・シードでは別の画像になる。提出課題で画像の見方を説明する例。 -->
+
+---
+
+# CNN vs MLP（テーマ5の全結合ネット） <span class="src">Step 5.5・任意</span>
+
+同じ<strong>MNIST・同じ分割・同じlr・同じ8エポック</strong>で、ピクセルをそのまま784個入力に渡す全結合ネットワーク（MLP）も学習させました。
+
+| モデル | 構造 | パラメータ数 | テスト正解率 |
+| --- | --- | --- | --- |
+| <strong>CNN</strong>（今日） | 3×3フィルタ→MaxPool→…→全結合 | 26,698 | <strong>0.973</strong> |
+| MLP（おさらい） | 784→16→16→10 の全結合のみ | 13,002 | 0.903 |
+
+- CNNの勝ち点は<strong>約7ポイント</strong>。乱数シードを3通り（42・0・7）で繰り返しても CNN 0.965〜0.973 ／ MLP 0.902〜0.918 で<strong>範囲が一度も重なりません</strong>
+- MLPは「数字全体を1枚の表」として見るので、<strong>少しずれた・少し太い字</strong>に弱い。CNNは<strong>局所の形＋プーリング</strong>でズレに強い
+- パラメータの<strong>数</strong>ではなく<strong>見方（構造）</strong>が効いた、と読める比較です
+
+<!-- Notebook Step 5.5（任意実行）。metrics.json mlp に本実行値（MLP 0.903・誤分類967・13,002個）。3シード比較はノートブック発展セルの実測（CNN 0.965/0.973/0.967, MLP 0.902/0.918/0.903 等の範囲）。CNNより少ないパラメータでも MLP は画像の「形を見る構造」が無いため不利、という演示。 -->
 
 ---
 
@@ -750,7 +771,7 @@ Notebookの<strong>Step 5</strong>（評価と誤分類の可視化）を実行�
 
 <div class="caption">学習後、conv1の8フィルタ（各3×3）とconv2の16フィルタ（入力chを2乗和で1枚に集約）に、実際にどんな<strong>重みの値</strong>が入ったかを描きました。conv1は<strong>白=0・赤=正・青=負</strong>、conv2は2乗和で集約しているため<strong>値は0以上（濃いほど強い）</strong>です。人が設計した値ではなく、<strong>誤差逆伝播で学習された値</strong>です。図の形が明瞭な「線分」に見えるかどうかは、実際の描画を見て判断します。</div>
 
-<!-- learned_filters.png は学習済みモデルの conv1.weight(8,1,3,3) と conv2.weight(16,8,3,3)（入力chでL2集約）を描いた補足図。資料p24「学習により獲得する」の実例。注意: 8×8・8エポック・フィルタ数が少ないため、大きなCNN（資料p25のZeiler & Fergus）のような明瞭なエッジにはならないことがある。スライドでは「こう見えているはず」と断定せず、実際の図を観察する。conv2は入力8chを1枚に集約しているため元の多様さが潰れて見える点に注意。 -->
+<!-- learned_filters.png は学習済みモデルの conv1.weight(8,1,3,3) と conv2.weight(16,8,3,3)（入力chでL2集約）を描いた補足図。資料p24「学習により獲得する」の実例。注意: 28×28・8エポック・フィルタ数が少ないため、大きなCNN（資料p25のZeiler & Fergus）のような明瞭なエッジにはならないことがある。スライドでは「こう見えているはず」と断定せず、実際の図を観察する。conv2は入力8chを1枚に集約しているため元の多様さが潰れて見える点に注意。 -->
 
 ---
 
@@ -758,9 +779,9 @@ Notebookの<strong>Step 5</strong>（評価と誤分類の可視化）を実行�
 
 ![h:300](assets/activation_maps.png)
 
-<div class="caption">誤分類された1枚の数字をCNNに通し、conv1の<strong>8枚の特徴マップ</strong>（上段・各8×8）とconv2の<strong>16枚の特徴マップ</strong>（下段・各4×4）を描きました。各マスは「その場所がそのフィルタに<strong>どれだけ反応したか</strong>」です。<strong>色はマップごとに独立のスケール</strong>。統計を見ると、<strong>c1-2 はテスト全360枚で出力が0</strong>（conv2では16本中3本）＝テストでは一度も使われなかった<strong>死んだフィルタ</strong>です。</div>
+<div class="caption">誤分類された1枚の数字をCNNに通し、conv1の<strong>8枚の特徴マップ</strong>（上段・各28×28）とconv2の<strong>16枚の特徴マップ</strong>（下段・各14×14）を描きました。各マスは「その場所がそのフィルタに<strong>どれだけ反応したか</strong>」です。<strong>色はマップごとに独立のスケール</strong>。統計を見ると、<strong>c1-2 はテスト全10,000枚で出力が0</strong>（conv2では16本中5本）＝テストでは一度も使われなかった<strong>死んだフィルタ</strong>です。</div>
 
-<!-- activation_maps.png は誤分類の最初の画像（この実行では test_index 18: true=9→pred=4）を model.features で途中まで通した中間出力を可視化した補足図。conv1+ReLU の8マップ(8×8)と conv2+ReLU の16マップ(4×4)。死んだフィルタの判定は図の色ではなく metrics.json activation_maps.conv1_max_over_test（conv1各フィルタのテスト全画像上の最大活性: [4.19,2.88,0,1.67,2.71,1.55,2.93,2.45], dead_conv1=[2]; conv2は dead_conv2=[0,9,12]）。ReLU付きフィルタが一度も発火しない状態は初期化と学習の運で起きる。資料p13「特徴マップ」の実例。反応パターンは「この1枚ではどこに反応したか」の定性的な読み物として扱う。 -->
+<!-- activation_maps.png は誤分類の最初の画像（この実行では test_index 18: true=3→pred=8）を model.features で途中まで通した中間出力を可視化した補足図。conv1+ReLU の8マップ(28×28)と conv2+ReLU の16マップ(14×14)。死んだフィルタの判定は図の色ではなく metrics.json activation_maps.conv1_max_over_test（conv1各フィルタのテスト全画像上の最大活性: [1.78,1.57,0,2.16,1.56,1.62,1.75,1.24], dead_conv1=[2]; conv2は dead_conv2=[0,3,4,6,10]）。ReLU付きフィルタが一度も発火しない状態は初期化と学習の運で起きる。資料p13「特徴マップ」の実例。反応パターンは「この1枚ではどこに反応したか」の定性的な読み物として扱う。 -->
 
 ---
 
@@ -818,7 +839,7 @@ $$\boldsymbol{x'} = \boldsymbol{x} + \epsilon \,\operatorname{sign}(\nabla_{\bol
 | 1998年 | <strong>LeNet-5</strong>: <strong>誤差逆伝播法で学習するCNN</strong>。<strong>手書き数字</strong>などの認識に利用 |
 | 2012年 | <strong>AlexNet</strong>: 大規模画像認識コンテストで高い性能。<strong>深層学習の普及</strong>を促した |
 
-<strong>今日私たちが分類した「8×8の手書き数字」は、LeNet-5と同じ系譜の問題です。</strong>資料で見た「畳み込み＋プーリングの階層」というアイデアが、40年かけてこの精度になっています。
+<strong>今日私たちが分類した「28×28の手書き数字」は、LeNet-5と同じ系譜の問題です。</strong>資料で見た「畳み込み＋プーリングの階層」というアイデアが、40年かけてこの精度になっています。
 
 <!-- 資料p44「CNNの歴史」の4項目そのまま。今日の題材とLeNet-5をつなげ、発想の系譜（脳研究→Neocognitron→バックプロップCNN→ディープラーニング）を確認する。 -->
 
@@ -845,19 +866,19 @@ $$\boldsymbol{x'} = \boldsymbol{x} + \epsilon \,\operatorname{sign}(\nabla_{\bol
 
 ![h:380](assets/filter_sweep.png)
 
-<div class="caption">conv1の<strong>フィルタ数を 8・16・32・64</strong>（conv2はその2倍）に変えて学習し直しました（本文より追加実行）。3つの乱数シードで<strong>平均と範囲</strong>を示します。点1つが1シードのテスト正解率、各点のうえの灰色の数字はその設定の<strong>パラメータ数</strong>です。フィルタ数が増えると<strong>パラメータも大きく増えます</strong>。</div>
+<div class="caption">conv1の<strong>フィルタ数を 8・16・32・64</strong>（conv2はその2倍）に変えて学習し直しました（本文より追加実行）。3つの乱数シードで<strong>平均と範囲</strong>を示します。点1つが1シードのテスト正解率、各点のうえの灰色の数字はその設定の<strong>パラメータ数</strong>です。0.96〜0.97帯に<strong>すべて収まり、順序はシードで入れ替わります</strong>。増えるのはパラメータと学習時間の方ではっきりしています。</div>
 
-<!-- filter_sweep.png の数値は metrics.json filter_sweep。テスト正解率の3シード平均: 8→0.952, 16→0.969, 32→0.979, 64→0.979。範囲: 8=[0.933,0.964],16=[0.964,0.978],32=[0.975,0.983],64=[0.969,0.986]。パラメータ数 3,658→13,706→53,002→208,394。データ分割は本文と同一（random_state=42,stratify）。バッチ順は共通ジェネレータ(seed1234)で揃えた。-->
+<!-- filter_sweep.png の数値は metrics.json filter_sweep（本実行の追加計算: シード42・0・1、バッチ順は共通ジェネレータ seed1234）。3シード平均: 8→0.967, 16→0.968, 32→0.961, 64→0.951。範囲: 8=[0.958,0.973], 16=[0.955,0.975], 32=[0.949,0.969], 64=[0.944,0.963]。パラメータ数 26,698→105,866→421,642→1,682,954。データ分割は本文と同一（層化 train_size=10000, random_state=42）。ノートブック本文の発展セルは**別プロトコル**（全結合は32固定でフィルタ数に連動させないため 16・32・64 で 55,338・119,530・275,562 個。fc連動の上図 105,866・421,642・1,682,954 とは別物／シード42の単一実行でバッチ順も本文の続き）で、16→0.973（13.5秒）、32→0.971（24.5秒）、64→0.963（47.0秒）。シードを変えた3回では平均が 16→0.969・32→0.969・64→0.962 となり、やはり順序は安定しなかった。-->
 
 ---
 
 # 発展: この結果から言えること・言えないこと
 
-- 追加実行では、<strong>フィルタ数の増加に伴いテスト正解率の平均は上がり、32→64で伸びは鈍化</strong>しました（0.952→0.969→0.979→0.979）
-- ただし<strong>3シードの範囲は隣の設定と重なります</strong>（8の最良0.964は16の最悪0.964と同じ。64の最悪0.969は32の最悪0.975より低い）。フィルタ数を変えると<strong>重み初期値も容量も</strong>同時に変わるため、差は<strong>「フィルタ数だけ」の効果ではありません</strong>
-- <strong>本実習の範囲では「フィルタ数を増やせば常に良い」とは結論しません。</strong>増やすとパラメータ・計算量も増えます
+- 追加実行では、<strong>パラメータ数（2.7万個→168万個）と学習時間（約14秒→約47秒）は確実に増えました</strong>。テスト正解率はどの設定も 0.96〜0.97 帯に収まります
+- <strong>「フィルタ数を増やすと精度が上がる/下がる」とは断定できません。</strong>3シードの範囲はすべて重なり、単一実行の順序（16>32>64）もシードを変えると入れ替わります。フィルタ数を変えると<strong>重み初期値も容量も</strong>同時に変わるため、差は「フィルタ数だけ」の効果ではありません
+- <strong>本実習の範囲で確実に言えるのは「コストは増える」「どの設定でも学習用正解率は0.99前後まで上がり過学習する」まで。</strong>優劣は検証データなし・単一テストでは測れない、という実験の読み方の練習です
 
-<!-- metrics.json filter_sweep。シードが変わるのは重み初期値（と、本実装ではバッチ順を揃えても初期値はモデルサイズで変わる）。3シードは同一のデータ分割での初期値違いにすぎず、一般化の主張はしない。本文の headline モデル（nf=8）のテスト0.925は、このスキャンの nf=8 平均0.952と違う。理由はバッチ順が本文はグローバル乱数・スキャンは固定(seed1234)で違うためで、これ自体が「バッチ順ひとつで結果が動く」例。優劣を単一のテスト値で断定しない。 -->
+<!-- metrics.json filter_sweep。シードが変わるのは重み初期値（と、本実装ではバッチ順を揃えても初期値はモデルサイズで変わる）。3シードは同一のデータ分割での初期値違いにすぎず、一般化の主張はしない。このスキャンの nf=8 平均0.967は本文の headline 0.973と違う（バッチ順が本文はグローバル乱数・スキャンは固定 seed1234 のため）。これ自体が「バッチ順ひとつで結果が動く」例。優劣を単一のテスト値で断定しない。 -->
 
 ---
 
@@ -870,9 +891,9 @@ $$\boldsymbol{x'} = \boldsymbol{x} + \epsilon \,\operatorname{sign}(\nabla_{\bol
 3. <strong>層を重ねる</strong>ことで、より<strong>複雑な特徴</strong>を捉える（受容野が広がり、特徴の組み合わせを見る）
 4. 画像の識別に有効な特徴を捉える<strong>フィルタを、学習によって獲得</strong>する
 
-<strong>そして今日の実習:</strong> テスト正解率 <strong>0.925（333/360枚）</strong>。最も苦手なのは数字<strong>8</strong>（再現率0.686、2・1・5・6と混同）。テスト全360枚で一度も発火しなかったフィルタ（conv1のc1-2）も実際に存在しました。誤分類画像と混同行列で、モデルの強みと弱みを読めるようになりました。
+<strong>そして今日の実習:</strong> テスト正解率 <strong>0.973（9,726/10,000枚）</strong>。最も苦手なのは数字<strong>4</strong>（再現率0.939、誤答60枚中47枚が9）。conv1の8フィルタのうち1本（c1-2）はテスト全10,000枚で一度も発火しませんでした。同じ条件のMLP（全結合のみ）は 0.903 で、CNNの構造の強さが約7ポイントの差に出ました。誤分類画像と混同行列で、モデルの強みと弱みを読めるようになりました。
 
-<!-- 資料p46はまとめの区切りページ、p47の4要点（畳み込み層＝局所特徴／プーリング層＝位置情報を粗く／層を重ねる＝複雑な特徴／フィルタを学習で獲得）を可視に再構成し、5番目として本実習の結果（metrics.json test・activation_maps）を対応させた。表現学習（p31）はまとめのスライド4の「学習によって獲得」に含まれる。 -->
+<!-- 資料p46はまとめの区切りページ、p47の4要点（畳み込み層＝局所特徴／プーリング層＝位置情報を粗く／層を重ねる＝複雑な特徴／フィルタを学習で獲得）を可視に再構成し、5番目として本実習の結果（metrics.json test・activation_maps・mlp）を対応させた。表現学習（p31）はまとめのスライド4の「学習によって獲得」に含まれる。 -->
 
 ---
 

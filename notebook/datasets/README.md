@@ -242,3 +242,11 @@ test = analysis_data[analysis_data['日時'] >= '2025-01-01'].copy()
 - lesson04では `variance` と `skewness` を使い、同じ2特徴量とラベルを持つ重複行24件を実行時に除いてから学習用とテスト用に分けます。
 
 出典は Volker Lohweg (2012), *Banknote Authentication*, UCI Machine Learning Repository（[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)）です。[データセット](https://doi.org/10.24432/C55P57)・[元データ](https://archive.ics.uci.edu/ml/machine-learning-databases/00267/data_banknote_authentication.txt)・[ラベルの対応に関する著者の回答](https://jamesmccaffreyblog.com/2020/08/18/in-the-banknote-authentication-dataset-class-0-is-genuine-authentic/)
+
+# くずし字・手書き数字画像（KMNIST / MNIST）
+
+`kmnist/` と `mnist/` は lesson06（CNN による画像分類）で使う 28×28 グレースケール画像データセットです。IDX 形式（gzip）の公式配布ファイルをそのまま同梱しており、**学生はダウンロード不要**です。
+
+- `mnist/`：手書き数字 0〜9。lesson06 のメインデータ。明示的なライセンス表記がないため、出典と取得経緯を `mnist/README.md` に記録（2026-12-18 時点、公式 URL は 404、PyTorch 公式ミラーから取得）。
+- `kmnist/`：Kuzushiji-MNIST。江戸末期のくずし字ひらがな10字（あいうえおかきくけこ）。lesson06 の Step 1 で `dataset_name = 'kmnist'` にした場合に使う発展用代替データ。ライセンス **CC BY-NC-SA 4.0**（出典・クレジットは `kmnist/README.md` 参照）。
+- 両ディレクトリとも全ファイルの MD5 を公式公表値（KMNIST は公式 README、MNIST は torchvision のリソース定義）と一致させています。検証は `md5 kmnist/*.gz mnist/*.gz` で再実行できます。

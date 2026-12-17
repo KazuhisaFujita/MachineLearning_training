@@ -27,8 +27,8 @@ ASSETS = pathlib.Path(__file__).resolve().parent
 
 # 図を保存するセル（ノートブック内のcell index）→ [(ファイル名, dpi), ...]（セル内の図の順）
 FIGURES = {
-    8:  [('digits_sample.png', 150)],
-    9:  [('digits_grid.png', 170)],
+    8:  [('mnist_sample.png', 150)],
+    9:  [('mnist_grid.png', 170)],
     18: [('learning_curve.png', 180)],
     19: [('misclassified_example.png', 160)],
     21: [('correct_example.png', 160)],
@@ -98,14 +98,14 @@ for i, cell in enumerate(nb['cells']):
 import numpy as np
 import torch
 import matplotlib.pyplot as plt
-from sklearn.datasets import load_digits
 from sklearn.metrics import confusion_matrix, accuracy_score
 
 device = ns['device']
 
 # ---------------------------------------------------------------- 指標の収集
-images = ns['images']
-labels = ns['labels']
+train_images_all = ns['train_images_all']
+train_labels_all = ns['train_labels_all']
+test_images = ns['test_images']
 X_train, X_test = ns['X_train'], ns['X_test']
 y_train, y_test = ns['y_train'], ns['y_test']
 epoch_losses = ns['epoch_losses']
@@ -120,7 +120,7 @@ test_loader = ns['test_loader']
 model = ns['model']
 conv1 = model.features[0]      # Conv2d(1, 8, k=3, p=1)
 conv2 = model.features[3]      # Conv2d(8, 16, k=3, p=1)
-fc1 = model.classifier[1]      # Linear(64, 32)
+fc1 = model.classifier[1]      # Linear(1568, 32)
 fc2 = model.classifier[3]      # Linear(32, 10)
 n_params = sum(p.numel() for p in model.parameters())
 
@@ -163,24 +163,25 @@ metrics = {
         'sklearn': __import__('sklearn').__version__,
         'device': str(ns['device']),
         'notebook': 'notebook/lesson06_cnn_digits_template.ipynb',
-        'note': '乱数シード42でこの環境（macOS・CPU・torch 2.6.0）で再実行した結果。スライド・metrics.jsonの数値は'
-                'すべてこの再実行から取る。ノートブックに保存されていた出力（test acc=0.931・誤分類25）とは'
-                'わずかに違う（本再実行は test acc=0.925・誤分類27）。差はtorchのバージョン・OS・実行順など環境'
-                '違いに由来し、スライドの学習曲線（学習用loss・正解率）や混同行列などの内訳も保存出力から変わる。'
-                '同じ環境（この .venv）で再実行すれば test acc=0.925 に再現した。受講者の環境では数値が変わる。',
+        'note': '乱数シード42でこの環境（macOS・CPU・.venv・torch 2.6.0）で再実行した結果。スライド・metrics.jsonの数値は'
+                'すべてこの再実行から取る。ノートブックに保存されている出力（test acc=0.973・誤分類274・学習曲線の'
+                '各エポック損失まで）はこの再実行と完全一致した（同一マシン上のJupyterカーネルでも再現）。ただし'
+                'torchのバージョン・OS・実行順が違う環境では受講者の数値は変わる。',
     },
     'dataset': {
-        'name': 'sklearn load_digits（手書き数字）',
-        'n_total': int(images.shape[0]),
-        'image_shape': [int(x) for x in images.shape[1:]],   # [8, 8]
+        'name': 'MNIST（手書き数字。リポジトリ同梱 datasets/mnist/、IDX形式）',
+        'n_total': int(train_images_all.shape[0]),
+        'n_test_official': int(test_images.shape[0]),
+        'image_shape': [int(x) for x in train_images_all.shape[1:]],   # [28, 28]
         'n_classes': 10,
-        'pixel_range_raw': [0, 16],
-        'pixel_range_scaled': [float(images.min()), float(images.max())],
-        'normalization': 'images / 16.0 で 0〜1 にそろえる（Notebook Step 1）',
-        'class_counts': {str(k): int((labels == k).sum()) for k in range(10)},
+        'pixel_range_raw': [0, 255],
+        'pixel_range_scaled': [float(train_images_all.min()), float(train_images_all.max())],
+        'normalization': 'images / 255.0 で 0〜1 にそろえる（Notebook Step 1）',
+        'class_counts': {str(k): int((train_labels_all == k).sum()) for k in range(10)},
     },
     'split': {
-        'method': 'train_test_split(test_size=0.2, random_state=42, stratify=labels)',
+        'method': 'train_test_split(train_size=10000, random_state=42, stratify=train_labels_all) → 学習10,000枚。'
+                  'テストは公式 t10k の 10,000 枚をそのまま使用',
         'n_train': int(len(X_train)),
         'n_test': int(len(X_test)),
         'batch_size': 64,
@@ -193,14 +194,14 @@ metrics = {
         'class': 'SimpleCNN',
         'features': ['Conv2d(1, 8, k=3, p=1)', 'ReLU', 'MaxPool2d(2)',
                      'Conv2d(8, 16, k=3, p=1)', 'ReLU', 'MaxPool2d(2)'],
-        'classifier': ['Flatten', 'Linear(64, 32)', 'ReLU', 'Linear(32, 10)'],
+        'classifier': ['Flatten', 'Linear(1568, 32)', 'ReLU', 'Linear(32, 10)'],
         'shape_flow': {
-            'input': [1, 8, 8],
-            'after_conv1_relu': [8, 8, 8],
-            'after_pool1': [8, 4, 4],
-            'after_conv2_relu': [16, 4, 4],
-            'after_pool2': [16, 2, 2],
-            'after_flatten': [64],
+            'input': [1, 28, 28],
+            'after_conv1_relu': [8, 28, 28],
+            'after_pool1': [8, 14, 14],
+            'after_conv2_relu': [16, 14, 14],
+            'after_pool2': [16, 7, 7],
+            'after_flatten': [1568],
             'output_scores': [10],
         },
         'n_params': int(n_params),
@@ -228,6 +229,28 @@ metrics = {
         'misclassified_detail': misclassified_detail,
     },
 }
+
+# ---------------------------------------------------- MLP（Step 5.5）と同じ変数があれば記録
+if 'mlp' in ns and 'mlp_preds' in ns:
+    mlp_preds = ns['mlp_preds']
+    metrics['mlp'] = {
+        'note': 'Notebook Step 5.5（CNN vs MLP）。CNNと同一のデータ分割・DataLoader・lr・epochs。'
+                'シードを42へ戻してから初期化しているが、モデル構造が違い、DataLoaderのシャッフル状態も'
+                'CNN学習後の続きなので、バッチ順はCNNと厳密には揃っていない（同じ条件で学習させる演示）。',
+        'class': 'SimpleMLP: Flatten → Linear(784,16) → ReLU → Linear(16,16) → ReLU → Linear(16,10)',
+        'n_params': int(sum(p.numel() for p in ns['mlp'].parameters())),
+        'test_accuracy': round(float(accuracy_score(all_labels, mlp_preds)), 3),
+        'n_misclassified': int((mlp_preds != all_labels).sum()),
+        'train_loss_per_epoch': [round(float(v), 4) for v in ns['mlp_losses']],
+        'train_acc_per_epoch': [round(float(v), 3) for v in ns['mlp_accs']],
+    }
+    ci = int(np.where(np.asarray(all_preds) == np.asarray(all_labels))[0][0])
+    metrics['correct_example'] = {
+        'test_index': ci,
+        'true': int(all_labels[ci]),
+        'pred': int(all_preds[ci]),
+        'note': 'Notebook 追加演習（正解例の最初の1枚、cell 21）。correct_example.png の画像番号',
+    }
 
 print('\n=== metrics（本文） ===')
 print('test accuracy =', metrics['test']['accuracy'],
@@ -281,19 +304,19 @@ def arrow(x0, x1, y=15):
 
 # 各ブロックの中心x（特徴マップは「厚み」＝チャンネル数を幅で示す）
 xs_in, xs_c1, xs_c2, xs_fl, xs_out = 8, 27, 46, 66, 84
-draw_tensor_block(xs_in, 4, 15, '入力\n8×8', '1ch')
+draw_tensor_block(xs_in, 4, 15, '入力\n28×28', '1ch')
 arrow(xs_in + 3, xs_c1 - 7)
 draw_op(16, '畳み込み\n+ReLU', '3×3 ×8')
-draw_tensor_block(xs_c1, 6, 15, '特徴マップ\n8×8', '8ch', hatched=True)
+draw_tensor_block(xs_c1, 6, 15, '特徴マップ\n28×28', '8ch', hatched=True)
 arrow(xs_c1 + 4, xs_c2 - 9)
-draw_op(35.5, 'MaxPool\n2×2', '8×8→4×4')
-draw_tensor_block(xs_c2, 9, 15, '特徴マップ\n4×4', '16ch', hatched=True)
+draw_op(35.5, 'MaxPool\n2×2', '28×28→14×14')
+draw_tensor_block(xs_c2, 9, 15, '特徴マップ\n14×14', '16ch', hatched=True)
 arrow(xs_c2 + 5.5, xs_fl - 8)
-draw_op(55, 'MaxPool\n2×2', '4×4→2×2')
-draw_op(62, 'Flatten', '16×2×2=64')
-draw_tensor_block(xs_fl, 4, 14, 'ベクトル\n64', '全結合へ', color='#f0ece2')
+draw_op(55, 'MaxPool\n2×2', '14×14→7×7')
+draw_op(62, 'Flatten', '16×7×7=1568')
+draw_tensor_block(xs_fl, 4, 14, 'ベクトル\n1568', '全結合へ', color='#f0ece2')
 arrow(xs_fl + 3, xs_out - 12)
-draw_op(72.5, 'Linear\n64→32', '+ReLU')
+draw_op(72.5, 'Linear\n1568→32', '+ReLU')
 draw_op(78.5, 'Linear\n32→10', '10クラス')
 draw_tensor_block(xs_out, 4, 15, 'スコア\n10個', 'argmax', color='#eaf0ec')
 
@@ -462,7 +485,7 @@ fig.text(0.66, 0.855, 'conv2 の 16フィルタ（入力chを2乗和で集約し
 place_filter_grid([w1[j, 0] for j in range(8)], [0.02, 0.18, 0.28, 0.60], float(np.abs(w1).max()))
 place_filter_grid([w2_agg[j] for j in range(16)], [0.35, 0.18, 0.63, 0.60],
                   float(np.abs(w2_agg).max()))
-fig.text(0.5, 0.055, '人が設計したのではなく、誤差逆伝播で学習された値。8×8・8エポックの小さな実習なので、'
+fig.text(0.5, 0.055, '人が設計したのではなく、誤差逆伝播で学習された値。28×28・8エポックの小さな実習なので、'
                     '明瞭なエッジにはならないこともある（実際に見える形を重視する）',
          ha='center', fontsize=10.5, color=C_ACCENT)
 savefig_checked(fig, ASSETS / 'learned_filters.png', 170)
@@ -470,14 +493,14 @@ plt.close(fig)
 print('saved learned_filters.png')
 
 # ---------------------------------------------------- 5) 特徴マップ（活性化）の可視化
-# 1枚のテスト画像を通し、conv1（8枚・8×8）と conv2（16枚・4×4）の出力を描く。
+# 1枚のテスト画像を通し、conv1（8枚・28×28）と conv2（16枚・14×14）の出力を描く。
 sample_idx = int(wrong_index[0]) if len(wrong_index) > 0 else 0
 sample = torch.tensor(X_test[sample_idx:sample_idx + 1], dtype=torch.float32).unsqueeze(1)
 model.eval()
 with torch.no_grad():
-    h1 = model.features[:2](sample)        # conv1 + ReLU -> (1,8,8,8)
-    h1p = model.features[2](h1)            # pool -> (1,8,4,4)
-    h2 = model.features[3:5](h1p)          # conv2 + ReLU -> (1,16,4,4)
+    h1 = model.features[:2](sample)        # conv1 + ReLU -> (1,8,28,28)
+    h1p = model.features[2](h1)            # pool -> (1,8,14,14)
+    h2 = model.features[3:5](h1p)          # conv2 + ReLU -> (1,16,14,14)
 h1_np = h1[0].cpu().numpy()
 h2_np = h2[0].cpu().numpy()
 
@@ -497,7 +520,7 @@ for i, (lab, arr, cmap) in enumerate(tiles):
     axc.set_xticks([]); axc.set_yticks([])
     axc.set_title('入力' if lab == 'input' else lab, fontsize=9,
                   color=(C_GREEN if lab == 'input' else C_TEXT))
-fig.text(0.5, 0.90, 'conv1+ReLU の出力（8枚の特徴マップ・8×8）＝各フィルタに強く反応した場所',
+fig.text(0.5, 0.90, 'conv1+ReLU の出力（8枚の特徴マップ・28×28）＝各フィルタに強く反応した場所',
          ha='center', fontsize=12.5, color=C_GREEN)
 
 # 下段: conv2 の 16特徴マップ を1列に
@@ -508,7 +531,7 @@ for j in range(16):
     axc.imshow(h2_np[j], cmap='viridis', vmin=0, vmax=max(h2_np[j].max(), 1e-6))
     axc.set_xticks([]); axc.set_yticks([])
     axc.set_title(f'c2-{j}', fontsize=8, color=C_TEXT)
-fig.text(0.5, 0.375, 'conv2+ReLU の出力（16枚の特徴マップ・4×4）＝conv1の8チャンネルから計算された反応（全結合層への入力）',
+fig.text(0.5, 0.375, 'conv2+ReLU の出力（16枚の特徴マップ・14×14）＝conv1の8チャンネルから計算された反応（全結合層への入力）',
          ha='center', fontsize=12.5, color=C_GREEN)
 fig.text(0.5, 0.475, '※ 各タイルの色は独立のスケール（暗い＝そのマップ内での相対的な低さ）。'
                      '反応の有無の判断は下の統計（テスト全画像の最大活性）で行う',
@@ -543,7 +566,7 @@ for k in range(10):
 ax.set_xticks(range(10)); ax.set_yticks(range(10))
 ax.set_xlabel('モデルの予測', fontsize=12)
 ax.set_ylabel('実際の数字', fontsize=12)
-ax.set_title('テスト 360 枚の混同行列（対角＝正解。各行は実物の数字）',
+ax.set_title('テスト 10,000 枚の混同行列（対角＝正解。各行は実物の数字）',
              fontsize=13.5, color=C_GREEN)
 for r in range(11):
     ax.axhline(r - 0.5, color='white', lw=1.0)
@@ -580,7 +603,7 @@ def make_cnn(nf):
     return torch.nn.Sequential(
         torch.nn.Conv2d(1, nf, kernel_size=3, padding=1), torch.nn.ReLU(), torch.nn.MaxPool2d(2),
         torch.nn.Conv2d(nf, 2 * nf, kernel_size=3, padding=1), torch.nn.ReLU(), torch.nn.MaxPool2d(2),
-        torch.nn.Flatten(), torch.nn.Linear(2 * nf * 2 * 2, 4 * nf), torch.nn.ReLU(),
+        torch.nn.Flatten(), torch.nn.Linear(2 * nf * 7 * 7, 4 * nf), torch.nn.ReLU(),
         torch.nn.Linear(4 * nf, 10),
     )
 
@@ -662,7 +685,7 @@ metrics['pooling_demo'] = {
 }
 metrics['activation_maps'] = {
     'note': 'Notebook本文に無い補足図。誤分類の最初の画像（test.misclassified_detail[0]）を通した特徴マップ。'
-            '図の各色はマップごとに独立のスケール。dead_* は「テスト全360枚で最大活性が0」のフィルタ番号'
+            '図の各色はマップごとに独立のスケール。dead_* は「テスト全10,000枚で最大活性が0」のフィルタ番号'
             '（この実行・このテスト集合での基準）。',
     'sample_test_index': sample_idx,
     'conv1_max_over_test': [round(float(v), 4) for v in conv1_test_max],
@@ -671,11 +694,14 @@ metrics['activation_maps'] = {
     'dead_conv2': dead2,
 }
 metrics['filter_sweep'] = {
-    'note': 'Notebook 演習2に対応する追加実行。データ分割は本文と同一（test_size=0.2, random_state=42, '
-            'stratify）。conv1のフィルタ数nfだけを変え、conv2=2nf、全結合を4nfへ連動。バッチ順は共通ジェネレータ'
-            '（seed1234）で揃え、重み初期値の違いを残すためシード42・0・1で再実行。本文のモデルは nf=8。'
+    'note': 'Notebook 発展課題に対応する追加実行。データ分割は本文と同一（層化サンプリング train_size=10000, '
+            'random_state=42、テストは公式 t10k の 10,000 枚）。conv1のフィルタ数nfだけを変え、conv2=2nf、'
+            '全結合を4nfへ連動。バッチ順は共通ジェネレータ（seed1234）で揃え、重み初期値の違いを残すため'
+            'シード42・0・1で再実行。本文のモデルは nf=8（conv2=16、全結合32）。'
             'フィルタ数が増えるとパラメータも増えるので、精度差は初期値と容量が混ざった結果として読む'
-            '（1シードや検証なしの単一テストで優劣を断定しない）。',
+            '（1シードや検証なしの単一テストで優劣を断定しない）。'
+            'なお Notebook 本文の発展セルは別プロトコル（全結合32固定・シード42の単一実行・バッチ順は本文の続き）'
+            'で、パラメータ数も 16/32/64 で 55,338・119,530・275,562 と本スキャンより少ない。本文の値とは直接比較できない。',
     'filters': FILTERS,
     'seeds': SEEDS,
     'test_acc_by_seed': sweep,
