@@ -9,7 +9,8 @@
 
 ノートブック本文には無い説明図・補足図（cnn_architecture.png / convolution_demo.png /
 pooling_demo.png / learned_filters.png / activation_maps.png / confusion_matrix.png /
-misclassified_gallery.png / filter_sweep.png）も同じ実行から作る。補足図と filter_sweep は
+misclassified_gallery.png / filter_sweep.png）も同じ実行から作る。Notebook cell 33の
+notebook_filter_sweep.pngは本文の解答例コードから保存する。補足図と filter_sweep は
 学習済みモデルと同じ重み・同じデータ分割から計算するが、ノートブック本文に無い追加計算である
 点はスライドとmetrics.jsonのnoteに明記する。
 """
@@ -32,6 +33,7 @@ FIGURES = {
     18: [('learning_curve.png', 180)],
     19: [('misclassified_example.png', 160)],
     21: [('correct_example.png', 160)],
+    33: [('notebook_filter_sweep.png', 180)],
 }
 
 os.chdir(ROOT / 'notebook')
@@ -120,9 +122,18 @@ test_loader = ns['test_loader']
 model = ns['model']
 conv1 = model.features[0]      # Conv2d(1, 8, k=3, p=1)
 conv2 = model.features[3]      # Conv2d(8, 16, k=3, p=1)
-fc1 = model.classifier[1]      # Linear(1568, 32)
+fc1 = model.classifier[1]      # Linear(784, 32)
 fc2 = model.classifier[3]      # Linear(32, 10)
 n_params = sum(p.numel() for p in model.parameters())
+
+# Notebookの実行結果と次元・パラメータ数を照合する。16×7×7=784 であり、1568 ではない。
+model.eval()
+with torch.no_grad():
+    shape_probe = model.features(torch.zeros(1, 1, 28, 28, device=device))
+assert tuple(shape_probe.shape[1:]) == (16, 7, 7)
+flat_dim = int(np.prod(shape_probe.shape[1:]))
+assert flat_dim == fc1.in_features == 784
+assert n_params == 26698
 
 # テストの予測結果（cell 19 の all_preds / all_labels が学習済みモデルの評価そのもの）
 test_acc = float(accuracy_score(all_labels, all_preds))
@@ -163,9 +174,8 @@ metrics = {
         'sklearn': __import__('sklearn').__version__,
         'device': str(ns['device']),
         'notebook': 'notebook/lesson06_cnn_digits_template.ipynb',
-        'note': '乱数シード42でこの環境（macOS・CPU・.venv・torch 2.6.0）で再実行した結果。スライド・metrics.jsonの数値は'
-                'すべてこの再実行から取る。ノートブックに保存されている出力（test acc=0.973・誤分類274・学習曲線の'
-                '各エポック損失まで）はこの再実行と完全一致した（同一マシン上のJupyterカーネルでも再現）。ただし'
+        'note': '乱数シード42でこの環境（macOS・CPU・.venv・torch 2.6.0）で再実行した結果。metrics.jsonの数値はこの再実行から取り、スライドの主な評価値もこれと照合しています。ノートブックに保存されている出力（test acc=0.973・誤分類274・学習曲線の'
+                '各エポック損失まで）はこの再実行と完全一致しました。環境間の再現性は示さず、保存出力との一致だけを記録します。'
                 'torchのバージョン・OS・実行順が違う環境では受講者の数値は変わる。',
     },
     'dataset': {
@@ -194,14 +204,14 @@ metrics = {
         'class': 'SimpleCNN',
         'features': ['Conv2d(1, 8, k=3, p=1)', 'ReLU', 'MaxPool2d(2)',
                      'Conv2d(8, 16, k=3, p=1)', 'ReLU', 'MaxPool2d(2)'],
-        'classifier': ['Flatten', 'Linear(1568, 32)', 'ReLU', 'Linear(32, 10)'],
+        'classifier': ['Flatten', f'Linear({fc1.in_features}, 32)', 'ReLU', 'Linear(32, 10)'],
         'shape_flow': {
             'input': [1, 28, 28],
             'after_conv1_relu': [8, 28, 28],
             'after_pool1': [8, 14, 14],
             'after_conv2_relu': [16, 14, 14],
             'after_pool2': [16, 7, 7],
-            'after_flatten': [1568],
+            'after_flatten': [flat_dim],
             'output_scores': [10],
         },
         'n_params': int(n_params),
@@ -235,8 +245,8 @@ if 'mlp' in ns and 'mlp_preds' in ns:
     mlp_preds = ns['mlp_preds']
     metrics['mlp'] = {
         'note': 'Notebook Step 5.5（CNN vs MLP）。CNNと同一のデータ分割・DataLoader・lr・epochs。'
-                'シードを42へ戻してから初期化しているが、モデル構造が違い、DataLoaderのシャッフル状態も'
-                'CNN学習後の続きなので、バッチ順はCNNと厳密には揃っていない（同じ条件で学習させる演示）。',
+                'MLPセルは初期化前にシード42へ戻すためCNN学習後のRNG状態を引き継がず、'
+                '初期化時の乱数消費量も異なるため、バッチ順はCNNと厳密には揃っていません（同じ条件で学習させる演示）。',
         'class': 'SimpleMLP: Flatten → Linear(784,16) → ReLU → Linear(16,16) → ReLU → Linear(16,10)',
         'n_params': int(sum(p.numel() for p in ns['mlp'].parameters())),
         'test_accuracy': round(float(accuracy_score(all_labels, mlp_preds)), 3),
@@ -250,6 +260,16 @@ if 'mlp' in ns and 'mlp_preds' in ns:
         'true': int(all_labels[ci]),
         'pred': int(all_preds[ci]),
         'note': 'Notebook 追加演習（正解例の最初の1枚、cell 21）。correct_example.png の画像番号',
+    }
+
+# Notebook cell 33の発展課題（全結合32固定）。追加スキャンとは別プロトコル。
+if ns.get('results'):
+    metrics['notebook_filter'] = {
+        'note': 'Notebook cell 33の解答例コードをそのまま実行。conv1=nf, conv2=2nf, 全結合の隠れ層=32固定。学習時間は実行環境に依存。',
+        'filters': [int(r[0]) for r in ns['results']],
+        'test_accuracy': [round(float(r[1]), 3) for r in ns['results']],
+        'elapsed_seconds': [round(float(r[2]), 1) for r in ns['results']],
+        'n_params': [int(r[3]) for r in ns['results']],
     }
 
 print('\n=== metrics（本文） ===')
@@ -303,21 +323,24 @@ def arrow(x0, x1, y=15):
 
 
 # 各ブロックの中心x（特徴マップは「厚み」＝チャンネル数を幅で示す）
-xs_in, xs_c1, xs_c2, xs_fl, xs_out = 8, 27, 46, 66, 84
+# 全結合部は1つのボックスにまとめ、ラベルの重なりを避ける。
+xs_in, xs_c1, xs_c2, xs_fl, xs_out = 6, 24, 42, 66, 96
 draw_tensor_block(xs_in, 4, 15, '入力\n28×28', '1ch')
-arrow(xs_in + 3, xs_c1 - 7)
-draw_op(16, '畳み込み\n+ReLU', '3×3 ×8')
+arrow(xs_in + 3, xs_c1 - 8)
+draw_op(15, '畳み込み\n+ReLU', '3×3 ×8')
 draw_tensor_block(xs_c1, 6, 15, '特徴マップ\n28×28', '8ch', hatched=True)
-arrow(xs_c1 + 4, xs_c2 - 9)
-draw_op(35.5, 'MaxPool\n2×2', '28×28→14×14')
+arrow(xs_c1 + 4, xs_c2 - 10)
+draw_op(34, 'MaxPool\n2×2')
 draw_tensor_block(xs_c2, 9, 15, '特徴マップ\n14×14', '16ch', hatched=True)
-arrow(xs_c2 + 5.5, xs_fl - 8)
-draw_op(55, 'MaxPool\n2×2', '14×14→7×7')
-draw_op(62, 'Flatten', '16×7×7=1568')
-draw_tensor_block(xs_fl, 4, 14, 'ベクトル\n1568', '全結合へ', color='#f0ece2')
-arrow(xs_fl + 3, xs_out - 12)
-draw_op(72.5, 'Linear\n1568→32', '+ReLU')
-draw_op(78.5, 'Linear\n32→10', '10クラス')
+arrow(xs_c2 + 5.5, xs_fl - 10)
+draw_op(50, 'MaxPool\n2×2')
+draw_op(60, 'Flatten')
+draw_tensor_block(xs_fl, 4, 14, f'ベクトル\n{flat_dim}', '16×7×7', color='#f0ece2')
+arrow(xs_fl + 3, 74)
+ax.text(80, 15, f'全結合\nLinear {fc1.in_features}→32 + ReLU\nLinear 32→10',
+        ha='center', va='center', fontsize=11.5, color=C_GREEN, fontweight='bold', zorder=3,
+        bbox=dict(boxstyle='round,pad=0.35', facecolor='#eaf0ec', edgecolor='#b8ccc3'))
+arrow(88, xs_out - 3)
 draw_tensor_block(xs_out, 4, 15, 'スコア\n10個', 'argmax', color='#eaf0ec')
 
 ax.text(50, 28, 'SimpleCNN のデータの流れ（1枚の画像が変換される順）', ha='center',
@@ -445,7 +468,7 @@ for r in range(2):
 axes[1].set_xticks([]); axes[1].set_yticks([])
 fig.suptitle('Maxプーリング＝2×2の範囲から最大値を取り出して地図を小さくする',
              fontsize=14.5, color=C_GREEN)
-fig.text(0.5, 0.03, '白い枠で囲んだ 2×2 の中で最大の値を残す。位置の情報は粗くなるが、'
+fig.text(0.5, 0.03, '白線で区切った 2×2 の範囲（4つ）から最大の値を残す。位置の情報は粗くなるが、'
                     '少しずれに強くなり計算量も減る', ha='center', fontsize=11, color=C_ACCENT)
 fig.tight_layout(rect=(0, 0.06, 1, 0.92))
 savefig_checked(fig, ASSETS / 'pooling_demo.png', 175)
@@ -650,12 +673,14 @@ mins = [min(accs_by_nf[nf]) for nf in FILTERS]
 maxs = [max(accs_by_nf[nf]) for nf in FILTERS]
 ax.errorbar(x, means, yerr=[np.array(means) - np.array(mins), np.array(maxs) - np.array(means)],
             fmt='o', color=C_GREEN, capsize=6, markersize=9, linewidth=2, label='3シードの平均と範囲')
+JITTER_X = [-0.07, 0.0, 0.07]  # SEEDS と同じ順の3シードの点が重ならないよう水平にずらす（決定的なオフセット）
 for xi, nf in zip(x, FILTERS):
-    for a in accs_by_nf[nf]:
-        ax.scatter(xi, a, color=C_ACCENT, zorder=4, s=26)
+    for dx, a in zip(JITTER_X, accs_by_nf[nf]):
+        ax.scatter(xi + dx, a, color=C_ACCENT, zorder=4, s=26)
     ax.annotate(f'{param_counts[nf]:,}', (xi, maxs[xi]), textcoords='offset points',
                 xytext=(0, 8), ha='center', fontsize=9.5, color='#6b7b74')
 ax.set_xticks(x); ax.set_xticklabels([f'{nf}\n→{2*nf}ch' for nf in FILTERS], fontsize=11)
+ax.set_xlim(x[0] - 0.45, x[-1] + 0.60)  # 右端のパラメータ数ラベルが軸に接触しない余白
 ax.set_ylabel('テスト正解率', fontsize=12)
 ax.set_xlabel('conv1 のフィルタ数（conv2はその2倍）', fontsize=12)
 ax.set_ylim(0.80, 1.005)
@@ -696,7 +721,7 @@ metrics['activation_maps'] = {
 metrics['filter_sweep'] = {
     'note': 'Notebook 発展課題に対応する追加実行。データ分割は本文と同一（層化サンプリング train_size=10000, '
             'random_state=42、テストは公式 t10k の 10,000 枚）。conv1のフィルタ数nfだけを変え、conv2=2nf、'
-            '全結合を4nfへ連動。バッチ順は共通ジェネレータ（seed1234）で揃え、重み初期値の違いを残すため'
+            '全結合の隠れ層を4nfへ連動。バッチ順は共通ジェネレータ（seed1234）で揃え、重み初期値の違いを残すため'
             'シード42・0・1で再実行。本文のモデルは nf=8（conv2=16、全結合32）。'
             'フィルタ数が増えるとパラメータも増えるので、精度差は初期値と容量が混ざった結果として読む'
             '（1シードや検証なしの単一テストで優劣を断定しない）。'
