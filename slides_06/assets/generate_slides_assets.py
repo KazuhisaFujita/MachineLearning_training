@@ -7,12 +7,13 @@
 
     .venv/bin/python slides_06/assets/generate_slides_assets.py
 
-ノートブック本文には無い説明図・補足図（cnn_architecture.png / convolution_demo.png /
-pooling_demo.png / learned_filters.png / activation_maps.png / confusion_matrix.png /
-misclassified_gallery.png / filter_sweep.png）も同じ実行から作る。Notebook cell 33の
-notebook_filter_sweep.pngは本文の解答例コードから保存する。補足図と filter_sweep は
-学習済みモデルと同じ重み・同じデータ分割から計算するが、ノートブック本文に無い追加計算である
-点はスライドとmetrics.jsonのnoteに明記する。
+演習A・Bの解答例セル（exercise-a-confusion / exercise-b-kernels）は受講者が実行するものなので、自動実行しない。
+したがって演習A・Bの図と metrics は生成しない。ノートブック本文には無い説明図・
+補足図（cnn_architecture.png / convolution_demo.png / pooling_demo.png / learned_filters.png /
+activation_maps.png / confusion_matrix.png / misclassified_gallery.png / filter_sweep.png）も
+同じ実行から作る。補足図は学習済みモデルと同じ重み・同じデータ分割から計算し、filter_sweepは
+別に再学習する。いずれもノートブック本文に無い追加計算である点はスライドとmetrics.jsonの
+noteに明記する。
 """
 import json
 import os
@@ -33,8 +34,11 @@ FIGURES = {
     18: [('learning_curve.png', 180)],
     19: [('misclassified_example.png', 160)],
     21: [('correct_example.png', 160)],
-    33: [('notebook_filter_sweep.png', 180)],
 }
+
+# 演習A・Bの解答例は受講者が実行するため、資産生成時の対象から除外する。
+# cell indexではなくidで指定し、前のセル挿入による誤対応を防ぐ。
+SKIP_CELL_IDS = {'exercise-a-confusion', 'exercise-b-kernels'}
 
 os.chdir(ROOT / 'notebook')
 
@@ -74,11 +78,17 @@ def savefig_checked(fig, path, dpi):
 FAMILIES = None
 
 nb = json.loads(NOTEBOOK.read_text(encoding='utf-8'))
+notebook_cell_ids = {cell.get('id') for cell in nb['cells']}
+missing_skip_ids = SKIP_CELL_IDS - notebook_cell_ids
+if missing_skip_ids:
+    raise RuntimeError(f'演習A・Bをスキップする cell id が見つかりません: {sorted(missing_skip_ids)}')
 ns = {}
 saved = []
 
 for i, cell in enumerate(nb['cells']):
     if cell['cell_type'] != 'code':
+        continue
+    if cell.get('id') in SKIP_CELL_IDS:
         continue
     import matplotlib.pyplot as plt
     before = set(plt.get_fignums())
@@ -260,16 +270,6 @@ if 'mlp' in ns and 'mlp_preds' in ns:
         'true': int(all_labels[ci]),
         'pred': int(all_preds[ci]),
         'note': 'Notebook 追加演習（正解例の最初の1枚、cell 21）。correct_example.png の画像番号',
-    }
-
-# Notebook cell 33の発展課題（全結合32固定）。追加スキャンとは別プロトコル。
-if ns.get('results'):
-    metrics['notebook_filter'] = {
-        'note': 'Notebook cell 33の解答例コードをそのまま実行。conv1=nf, conv2=2nf, 全結合の隠れ層=32固定。学習時間は実行環境に依存。',
-        'filters': [int(r[0]) for r in ns['results']],
-        'test_accuracy': [round(float(r[1]), 3) for r in ns['results']],
-        'elapsed_seconds': [round(float(r[2]), 1) for r in ns['results']],
-        'n_params': [int(r[3]) for r in ns['results']],
     }
 
 print('\n=== metrics（本文） ===')
@@ -612,8 +612,8 @@ savefig_checked(fig, ASSETS / 'misclassified_gallery.png', 170)
 plt.close(fig)
 print('saved misclassified_gallery.png')
 
-# ---------------------------------------------------- 8) フィルタ数の影響（演習2・追加実行）
-# Notebook 演習2「フィルタ数を 16,32,64 と変えて比較」。本文には無い追加計算。
+# ---------------------------------------------------- 8) フィルタ数の影響（演習Bのカーネルサイズ比較とは別の追加実行）
+# 演習Bのカーネルサイズ比較とは別に、フィルタ数を変える追加計算。
 # データ分割は本文と同一（ns のテンソルを使用）。バッチ順を固定ジェネレータで揃え、
 # 初期値の違いを残すためシード42・0・1で再実行し、範囲で報告する。
 from torch.utils.data import DataLoader, TensorDataset
@@ -719,14 +719,12 @@ metrics['activation_maps'] = {
     'dead_conv2': dead2,
 }
 metrics['filter_sweep'] = {
-    'note': 'Notebook 発展課題に対応する追加実行。データ分割は本文と同一（層化サンプリング train_size=10000, '
+    'note': '演習Bのカーネルサイズ比較とは別の追加実験。データ分割は本文と同一（層化サンプリング train_size=10000, '
             'random_state=42、テストは公式 t10k の 10,000 枚）。conv1のフィルタ数nfだけを変え、conv2=2nf、'
             '全結合の隠れ層を4nfへ連動。バッチ順は共通ジェネレータ（seed1234）で揃え、重み初期値の違いを残すため'
             'シード42・0・1で再実行。本文のモデルは nf=8（conv2=16、全結合32）。'
             'フィルタ数が増えるとパラメータも増えるので、精度差は初期値と容量が混ざった結果として読む'
-            '（1シードや検証なしの単一テストで優劣を断定しない）。'
-            'なお Notebook 本文の発展セルは別プロトコル（全結合32固定・シード42の単一実行・バッチ順は本文の続き）'
-            'で、パラメータ数も 16/32/64 で 55,338・119,530・275,562 と本スキャンより少ない。本文の値とは直接比較できない。',
+            '（1シードや検証なしの単一テストで優劣を断定しない）。',
     'filters': FILTERS,
     'seeds': SEEDS,
     'test_acc_by_seed': sweep,
