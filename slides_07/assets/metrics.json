@@ -1,0 +1,177 @@
+{
+  "environment": {
+    "python": "3.13.3",
+    "numpy": "2.5.3",
+    "matplotlib": "3.10.1",
+    "sklearn": "1.6.1",
+    "pandas": "2.2.3",
+    "notebook": "notebook/lesson07_clustering_template.ipynb",
+    "note": "乱数シード42（明示初期中心・random_state=42）でこの環境（macOS・.venv）から Notebook 本文セルを再実行した結果。演習A・Bの提出課題セル（cell 22・24）は実行せず、図・数値は生成していない。スライドの数値はこの再実行と、Notebookに保存されている出力（K=3 inertia 31.371・K=1〜6のinertia・クロス集計）が一致することを assert で確認している。"
+  },
+  "dataset": {
+    "name": "Iris（scikit-learn load_iris、150輪）",
+    "features_used": [
+      "petal length (cm)",
+      "petal width (cm)"
+    ],
+    "n": 150,
+    "labels_used_for_clustering": false,
+    "petal_length_cm_range": [
+      1.0,
+      6.9
+    ],
+    "petal_width_cm_range": [
+      0.1,
+      2.5
+    ]
+  },
+  "k3_explicit_init": {
+    "n_clusters": 3,
+    "init": "default_rng(42) で選んだ3つの実データ点（n_init=1, algorithm=lloyd, tol=0.0, max_iter=100, random_state=42）",
+    "initial_indices": [
+      98,
+      13,
+      115
+    ],
+    "initial_centers": [
+      [
+        3.0,
+        1.1
+      ],
+      [
+        1.1,
+        0.1
+      ],
+      [
+        5.3,
+        2.3
+      ]
+    ],
+    "inertia": 31.371,
+    "centers": {
+      "0": {
+        "petal_length_cm": 4.269,
+        "petal_width_cm": 1.342
+      },
+      "1": {
+        "petal_length_cm": 1.462,
+        "petal_width_cm": 0.246
+      },
+      "2": {
+        "petal_length_cm": 5.596,
+        "petal_width_cm": 2.038
+      }
+    },
+    "sizes": {
+      "0": 52,
+      "1": 50,
+      "2": 48
+    }
+  },
+  "manual_trace": {
+    "note": "同じ明示初期中心から1回だけ実行した手書き実装（空クラスタ時は中心を保持。今回空クラスタは発生せず）。反復0は初期中心への割り当て。",
+    "iterations": [
+      {
+        "iteration": 0,
+        "sse": 88.32
+      },
+      {
+        "iteration": 1,
+        "sse": 39.511
+      },
+      {
+        "iteration": 2,
+        "sse": 33.024
+      },
+      {
+        "iteration": 3,
+        "sse": 31.783
+      },
+      {
+        "iteration": 4,
+        "sse": 31.642
+      },
+      {
+        "iteration": 5,
+        "sse": 31.395
+      },
+      {
+        "iteration": 6,
+        "sse": 31.371
+      },
+      {
+        "iteration": 7,
+        "sse": 31.371
+      }
+    ],
+    "final_iteration": 7,
+    "final_sse": 31.371,
+    "label_changes_per_iteration": [
+      13,
+      7,
+      2,
+      3,
+      1,
+      0,
+      0
+    ],
+    "center_shift_per_iteration_max": [
+      0.908548,
+      0.214578,
+      0.112188,
+      0.030658,
+      0.047063,
+      0.016377,
+      0.0
+    ],
+    "matches_kmeans_inertia": true
+  },
+  "species_comparison": {
+    "note": "クラスタリングの入力には使っていない実際の種類（target）との後からの比較。行=クラスタ、列=実際の種類。ラベル番号の一致から正解率を計算しない。",
+    "crosstab": {
+      "0": {
+        "setosa": 0,
+        "versicolor": 48,
+        "virginica": 4
+      },
+      "1": {
+        "setosa": 50,
+        "versicolor": 0,
+        "virginica": 0
+      },
+      "2": {
+        "setosa": 0,
+        "versicolor": 2,
+        "virginica": 46
+      }
+    }
+  },
+  "species_figure": {
+    "note": "スライド用 iris_vs_species_fixed.png は Notebook cell 15 と同じデータ・所属で再描画したもの。右パネル（実際の種類）は色を使わず記号のみにした（cell 15 はクラスタと種類で同じ tab10 色を使い、左右で色の意味が異なるため）。左パネルは Notebook の plot_clusters と同一。"
+  },
+  "k_sweep": {
+    "note": "n_init=10, random_state=42（明示初期中心の例とは初期化方法が異なる）。inertiaは最適解の保証なし（局所解になり得る）。",
+    "inertia": {
+      "1": 550.895,
+      "2": 86.39,
+      "3": 31.371,
+      "4": 19.466,
+      "5": 13.917,
+      "6": 11.04
+    }
+  },
+  "figures": [
+    "iris_before.png",
+    "iris_k3.png",
+    "trace_snapshots.png",
+    "error_by_iteration.png",
+    "iris_vs_species.png",
+    "k_sweep_scatter.png",
+    "k_sweep_error.png",
+    "voronoi_demo.png",
+    "iris_vs_species_fixed.png"
+  ],
+  "voronoi_demo": {
+    "note": "合成データ（3つの正規分布の塊・seed 7）の模式図。Irisデータではない。最も近いセントロイドで分けた領域を示す。"
+  }
+}
